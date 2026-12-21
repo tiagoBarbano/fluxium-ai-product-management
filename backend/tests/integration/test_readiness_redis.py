@@ -30,11 +30,19 @@ _DIMENSIONS = [
 
 class FakeRepository:
     def __init__(self) -> None:
-        self.initiative = SimpleNamespace(id="initiative-redis", workspace_id="workspace-redis")
+        self.initiative = SimpleNamespace(
+            id="initiative-redis", workspace_id="workspace-redis", product_id="product-redis",
+            opportunity_id="opportunity-redis", problem_id=None, title="Improve onboarding",
+            objective="Reduce onboarding friction", hypothesis_ids=[], objective_ids=[], evidence_ids=[],
+            scope="Onboarding flow", out_of_scope=None, status="DRAFT", version=1,
+        )
         self.assessments = []
         self.job_assessment_ids = {}
 
     async def find_initiative(self, tenant_id: str, initiative_id: str):
+        return self.initiative if initiative_id == self.initiative.id else None
+
+    async def find_initiative_context(self, tenant_id: str, initiative_id: str):
         return self.initiative if initiative_id == self.initiative.id else None
 
     async def insert(self, tenant_id: str, assessment, job_id: str | None = None) -> None:
