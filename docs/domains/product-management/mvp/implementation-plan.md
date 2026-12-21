@@ -1,8 +1,9 @@
 # Plano de Implementacao - Fluxium AI Product Management MVP
 
-**Versao:** 0.1  
-**Data:** 2026-09-18  
-**Status:** Proposta para validacao  
+**Versao:** 0.2  
+**Data:** 2026-12-21  
+**Status:** Em revisao (run SDD `mvp`)  
+**Specification aprovada:** `specification.md` (gate aprovado em 2026-12-21; decisoes da clarificacao na secao 18.1)  
 **Analise de origem:** `analysis.md`  
 **PRD:** `sources/AI_Product_Management_Platform_MVP_PRD_v0.1.md`  
 **UX:** `sources/AI_Product_Management_Platform_MVP_UX_v0.1.md`  
@@ -96,12 +97,17 @@ Estas escolhas permitem detalhar a implementação e devem ser confirmadas antes
  do desenvolvimento dos contratos finais:
 
 1. OKR será modelado como recurso de contexto do Product, com associação
-  opcional a Initiative. O MVP começará sem ciclos formais de OKR.
+  opcional a Initiative. **Decisão 18.1.8:** o MVP permite **1 ciclo formal
+  ativo por Product**; múltiplos Objectives são permitidos dentro do ciclo
+  ativo (validação no `ObjectiveService`).
 2. `How Much` será armazenado como valor estruturado com tipo de recurso, valor
   opcional, moeda/unidade opcional e observação, aceitando custo, esforço ou
   recurso.
 3. A primeira versão usará versionamento otimista por `version` em agregados e
-   collections próprias para audit events e assessments.
+   collections próprias para audit events e assessments. **Decisão 18.1.4:**
+   cada `ReadinessAssessment` referencia um **snapshot imutável do Product
+   Model** (contexto avaliado), garantindo reprodução sem depender do estado
+   atual das entidades (RN-004).
 4. O fluxo `Salvar e iniciar Discovery` criará a Opportunity em `NEW` e fará a
   transição para `DISCOVERY` na mesma operação de domínio.
 5. Readiness será um job assíncrono quando envolver IA; avaliações manuais ou
@@ -109,8 +115,11 @@ Estas escolhas permitem detalhar a implementação e devem ser confirmadas antes
    permitir.
 
 6. A autenticação será integrada ao mecanismo desenvolvido na plataforma de
-  plataforma de identidade por meio de uma porta, sem acoplar o domínio ao
-  formato interno do provedor.
+  identidade por meio de uma porta, sem acoplar o domínio ao formato interno
+  do provedor. **Decisão 18.1.6:** o contrato de claims é **congelado a
+  partir do contrato já adotado no código do backend** (roles e
+  `workspace_ids`, com `FLUXIUM_DEFAULT_WORKSPACE_ID` como fallback); a
+  documentação final do contrato pertence a este plano.
 7. Ollama local será o provider inicial de testes, acessado exclusivamente pelo
   AI Gateway.
 8. Redis será usado inicialmente para jobs assíncronos; a porta de mensageria
@@ -352,7 +361,15 @@ Responsabilidades:
 
 - calcular score geral e dimensões;
 - registrar justificativas, lacunas, perguntas e confiança;
-- armazenar versão exata do contexto;
+- **armazenar snapshot imutável do Product Model** avaliado (decisão 18.1.4),
+  com referência ao contexto exato;
+- **pesos das dimensões parametrizáveis via configuração** (decisão 18.1.2),
+  sem alteração de código para recalibrar;
+- **incluir dimensões de UX e Technical Discovery** como dimensões/perguntas
+  dentro do Readiness, sem módulo dedicado (decisão 18.1.3);
+- aplicar o corte de `READY_FOR_DELIVERY` em **score >= 70** (decisão 18.1.1,
+  valor inicial ajustável via configuração) na transição de status da
+  Initiative;
 - registrar provider, modelo, prompt e timestamp;
 - manter assessments imutáveis;
 - marcar assessment como desatualizado quando a Initiative mudar.
@@ -938,13 +955,21 @@ Uma feature só pode ser concluída quando:
 
 ## 15. Dependências de decisão antes da implementação
 
-O plano pode avançar com as escolhas provisórias, mas estes pontos devem ser
-fechados antes de congelar os contratos públicos:
+> Atualizado na revisão v0.2: as decisões da clarificação (specification,
+> seção 18.1, confirmadas em 2026-12-21) fecharam quase todos os pontos.
 
-1. Número de ciclos formais de OKR ativos por Product em versão futura.
-2. Business Plan somente no Canvas ou também como visão expandida na Detail.
-3. Dimensões, pesos e score mínimo do Readiness.
-4. Contrato de claims e escopos fornecido pelo provedor de identidade.
+1. ~~Número de ciclos formais de OKR ativos por Product~~ — **resolvido**:
+   1 ciclo ativo por Product no MVP (18.1.8).
+2. Business Plan somente no Canvas ou também como visão expandida na Detail —
+   **em aberto** (Product Owner; não bloqueia contratos, UI pode iniciar no
+   Canvas).
+3. ~~Dimensões, pesos e score mínimo do Readiness~~ — **resolvido**: pesos
+   parametrizáveis (18.1.2), score mínimo `READY_FOR_DELIVERY` >= 70 (18.1.1),
+   UX/Technical como dimensões (18.1.3).
+4. ~~Contrato de claims e escopos do provedor de identidade~~ — **resolvido**:
+   congelar o contrato já adotado no código do backend (18.1.6).
+5. Reconciliação da numeração legada de `traceability.md` com os IDs da
+   specification — pertence à etapa `traceability` do run.
 
 ### Ciclo administrativo de identidade
 
@@ -977,3 +1002,50 @@ antes da validação do plano contra a especificação.
 
 Próxima etapa do SDD: comparar este plano com o PRD, UX e análise, corrigir
 lacunas e executar a validação de cobertura antes da implementação.
+
+## 17. Revisao v0.2 contra a specification aprovada (2026-12-21)
+
+Revisao do plano herdado (v0.1) contra a `specification.md` aprovada no run
+`mvp`, incluindo as decisoes da clarificacao (secao 18.1). Achados:
+
+### 17.1 Consistencias confirmadas
+
+- A arquitetura proposta (secao 3) cobre os REQ-MVP-001..012 da specification
+  e respeita as RN-001..007 (IA sem mutacao sem aprovacao humana; assessments
+  imutaveis; confianca distinta de score; Operation sem IA).
+- O soft delete previsto na secao 5.1 (`deleted_at` + filtros padronizados)
+  e consistente com a decisao de **somente arquivar** (18.1.5); nao ha
+  exclusao fisica em nenhum contrato do plano.
+- O fluxo de jobs Redis (secao 10.2) e o AI Gateway (secao 10.1) atendem
+  NFR-MVP-004/007/008 e a decisao de Redis com porta substituivel por
+  RabbitMQ.
+- A estrategia de testes (secao 12) mapeia os AC-MVP-001..012 e os casos
+  negativos obrigatorios cobrem isolamento, aprovacao por papel, versao
+  obsoleta, falha de provider e persistencia manual (REQ-MVP-010).
+- A matriz de cobertura planejada (secao 13.1) usa os IDs estaveis
+  REQ-MVP-001..012 da specification, sem herdar a numeracao divergente da
+  traceability legada.
+
+### 17.2 Ajustes aplicados nesta revisao
+
+- Assuncao 2.2.1: 1 ciclo formal de OKR ativo por Product (18.1.8).
+- Assuncao 2.2.3 e secao 4.7: assessment referencia snapshot imutavel do
+  Product Model (18.1.4).
+- Assuncao 2.2.6: contrato de claims congelado do codigo do backend (18.1.6).
+- Secao 4.7: pesos parametrizaveis (18.1.2), corte `READY_FOR_DELIVERY` em
+  score >= 70 (18.1.1) e dimensoes de UX/Technical (18.1.3).
+- Secao 15: dependencias de decisao marcadas como resolvidas; permanece em
+  aberto apenas a visao expandida do Business Plan na Detail (nao bloqueante).
+
+### 17.3 Pendencias registradas
+
+- Metas do piloto (18.1.7) sao criterios de sucesso do piloto, nao contrato
+  de implementacao; ficam na specification e no criterio do piloto.
+- A documentacao final do contrato de claims (18.1.6) deve ser extraida do
+  codigo do backend durante a implementacao (etapa `implementation`), na
+  fundacao de autenticacao.
+
+### 17.4 Conclusao da revisao
+
+O plano v0.2 esta alinhado com a specification aprovada e com as decisoes da
+clarificacao. Proxima etapa do run: `planValidation`.
