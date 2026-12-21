@@ -21,9 +21,13 @@ export function createOpportunity(payload: { product_id: string; title: string; 
   return apiFetch<Opportunity>("/opportunities", { method: "POST", body: JSON.stringify(payload) });
 }
 
+export function getOpportunity(opportunityId: string) {
+  return apiFetch<Opportunity>(`/opportunities/${encodeURIComponent(opportunityId)}`);
+}
+
 export function updateOpportunity(
   opportunityId: string,
-  payload: { title?: string; description?: string; objective_ids?: string[]; expected_version: number },
+  payload: { title?: string; description?: string; objective_ids?: string[]; status?: string; expected_version: number },
 ) {
   return apiFetch<Opportunity>(`/opportunities/${encodeURIComponent(opportunityId)}`, {
     method: "PATCH",

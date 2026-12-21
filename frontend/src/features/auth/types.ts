@@ -6,6 +6,7 @@ export interface AuthSession {
   username: string;
   tenantId: string;
   workspaceIds: string[];
+  roles: string[];
 }
 
 export interface LoginRequest { username: string; password: string; tenantId: string; }

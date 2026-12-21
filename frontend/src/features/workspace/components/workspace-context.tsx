@@ -1,7 +1,8 @@
+// SDD: REQ-MVP-002, REQ-MVP-003, REQ-MVP-004
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { getSession } from "@/features/auth/services/auth-service";
 import {
   createProduct,
@@ -14,6 +15,7 @@ import {
   updateOpportunity,
   type Opportunity,
 } from "@/features/opportunities/services/opportunity-service";
+import { startDiscoverySession } from "@/features/discovery/services/discovery-service";
 import {
   createInitiative,
   listInitiatives,
@@ -44,6 +46,9 @@ const emptyInitiative: InitiativeFormState = {
   objective_ids: [],
 };
 
+// UX-02: paginação client-side (o backend de produtos não expõe parâmetros de paginação).
+const PRODUCT_PAGE_SIZE = 8;
+
 export function WorkspaceContext({ section }: { section?: CreationTab }) {
   const { t } = useI18n();
   const [products, setProducts] = useState<Product[]>([]);
@@ -63,6 +68,9 @@ export function WorkspaceContext({ section }: { section?: CreationTab }) {
   const [message, setMessage] = useState<string | null>(null);
   const [creationModal, setCreationModal] = useState<CreationModal>(null);
   const [editingOpportunityId, setEditingOpportunityId] = useState<string | null>(null);
+  const [productPage, setProductPage] = useState(0);
+  // UX-03: modo de envio do formulário de oportunidade (rascunho vs. rascunho + Discovery).
+  const opportunitySubmitMode = useRef<"draft" | "discovery">("draft");
 
   const session = getSession();
   const workspaceId = session?.workspaceIds[0] ?? "";
@@ -77,6 +85,7 @@ export function WorkspaceContext({ section }: { section?: CreationTab }) {
         listObjectives(workspaceId),
       ]);
       setProducts(productResult.items);
+      setProductPage(0);
       const nextProductId = productId || productResult.items[0]?.id || "";
       setSelectedProductId(nextProductId);
       const nextOpportunities = opportunityResult.filter(
@@ -130,6 +139,7 @@ export function WorkspaceContext({ section }: { section?: CreationTab }) {
   async function handleOpportunitySubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedProductId) return;
+    const mode = opportunitySubmitMode.current;
     setSaving("opportunity");
     setMessage(null);
     try {
@@ -144,14 +154,37 @@ export function WorkspaceContext({ section }: { section?: CreationTab }) {
             ...opportunityForm,
             product_id: selectedProductId,
           });
+      if (!editingOpportunityId && mode === "discovery") {
+        try {
+          await startDiscoverySession(opportunity.id);
+        } catch (discoveryError) {
+          // A oportunidade já existe como rascunho; preserva o contexto e avisa sobre a falha.
+          setOpportunityForm(emptyOpportunity);
+          await refreshContext(selectedProductId);
+          setCreationModal(null);
+          setEditingOpportunityId(null);
+          setSelectedOpportunityId(opportunity.id);
+          setMessage(t("workspace.discoveryStartFailed", {
+            error: discoveryError instanceof Error ? discoveryError.message : t("workspace.saveError"),
+          }));
+          return;
+        }
+      }
       setOpportunityForm(emptyOpportunity);
       await refreshContext(selectedProductId);
       setCreationModal(null);
       setEditingOpportunityId(null);
       setSelectedOpportunityId(opportunity.id);
       setActiveTab("initiative");
-      setMessage(editingOpportunityId ? t("workspace.opportunityUpdated") : t("workspace.opportunityCreated"));
+      setMessage(
+        editingOpportunityId
+          ? t("workspace.opportunityUpdated")
+          : mode === "discovery"
+            ? t("workspace.discoveryStarted")
+            : t("workspace.draftSaved"),
+      );
     } catch (error) {
+      // UX-03: em falha de criação/edição, o texto digitado é preservado no formulário.
       setMessage(
         error instanceof Error ? error.message : t("workspace.saveError"),
       );
@@ -298,23 +331,53 @@ export function WorkspaceContext({ section }: { section?: CreationTab }) {
               </button>
             </div>
             <p>{t("workspace.productDescription")}</p>
-            <div className="context-record-list">
-              {products.length ? (
-                products.map((product) => (
-                  <div className="context-record" key={product.id}>
-                    <strong>{product.name}</strong>
-                    <span>
-                      {product.description || t("overview.noDescription")}
-                    </span>
-                    <small>{product.status}</small>
+            {(() => {
+              const pageCount = Math.max(1, Math.ceil(products.length / PRODUCT_PAGE_SIZE));
+              const page = Math.min(productPage, pageCount - 1);
+              const visibleProducts = products.slice(page * PRODUCT_PAGE_SIZE, (page + 1) * PRODUCT_PAGE_SIZE);
+              return (
+                <>
+                  <div className="context-record-list">
+                    {visibleProducts.length ? (
+                      visibleProducts.map((product) => (
+                        <div className="context-record" key={product.id}>
+                          <strong>{product.name}</strong>
+                          <span>
+                            {product.description || t("overview.noDescription")}
+                          </span>
+                          <small>{product.status}</small>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="empty-state compact-empty">
+                        {t("workspace.noProducts")}
+                      </p>
+                    )}
                   </div>
-                ))
-              ) : (
-                <p className="empty-state compact-empty">
-                  {t("workspace.noProducts")}
-                </p>
-              )}
-            </div>
+                  {products.length > PRODUCT_PAGE_SIZE && (
+                    <div className="pagination">
+                      <span>{t("workspace.pageIndicator", { page: page + 1, total: pageCount })}</span>
+                      <button
+                        className="secondary-button"
+                        type="button"
+                        disabled={page === 0}
+                        onClick={() => setProductPage(page - 1)}
+                      >
+                        {t("workspace.previousPage")}
+                      </button>
+                      <button
+                        className="secondary-button"
+                        type="button"
+                        disabled={page >= pageCount - 1}
+                        onClick={() => setProductPage(page + 1)}
+                      >
+                        {t("workspace.nextPage")}
+                      </button>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </article>
         )}
         {visibleSection === "opportunity" && (
@@ -336,6 +399,7 @@ export function WorkspaceContext({ section }: { section?: CreationTab }) {
                 onClick={() => {
                   setOpportunityForm(emptyOpportunity);
                   setEditingOpportunityId(null);
+                  opportunitySubmitMode.current = "draft";
                   setCreationModal("opportunity");
                 }}
               >
@@ -408,6 +472,12 @@ export function WorkspaceContext({ section }: { section?: CreationTab }) {
                       >
                         {t("workspace.editOpportunity")}
                       </button>
+                      <Link
+                        className="text-link"
+                        href={`/workspace/opportunities/${opportunity.id}`}
+                      >
+                        {t("workspace.viewOpportunity")}
+                      </Link>
                     </div>
                   );
                   return (
@@ -485,6 +555,12 @@ export function WorkspaceContext({ section }: { section?: CreationTab }) {
                     <strong>{initiative.title}</strong>
                     <span>{initiative.objective}</span>
                     <small>{initiative.status}</small>
+                    <Link
+                      className="text-link"
+                      href={`/initiatives/${initiative.id}`}
+                    >
+                      {t("workspace.viewInitiative")}
+                    </Link>
                   </div>
                 ))
               ) : (
@@ -637,15 +713,41 @@ export function WorkspaceContext({ section }: { section?: CreationTab }) {
                     </label>
                   )) : <small>{t("workspace.noObjectives")}</small>}
                 </fieldset>
-                <button
-                  className="primary-button"
-                  disabled={saving !== null || !selectedProductId}
-                  type="submit"
-                >
-                  {saving === "opportunity"
-                    ? t("workspace.saving")
-                    : editingOpportunityId ? t("workspace.saveOpportunity") : t("workspace.createOpportunity")}
-                </button>
+                {editingOpportunityId ? (
+                  <button
+                    className="primary-button"
+                    disabled={saving !== null}
+                    type="submit"
+                    onClick={() => { opportunitySubmitMode.current = "draft"; }}
+                  >
+                    {saving === "opportunity"
+                      ? t("workspace.saving")
+                      : t("workspace.saveOpportunity")}
+                  </button>
+                ) : (
+                  <div className="topbar-actions">
+                    <button
+                      className="primary-button"
+                      disabled={saving !== null || !selectedProductId}
+                      type="submit"
+                      onClick={() => { opportunitySubmitMode.current = "draft"; }}
+                    >
+                      {saving === "opportunity"
+                        ? t("workspace.saving")
+                        : t("workspace.saveDraft")}
+                    </button>
+                    <button
+                      className="secondary-button"
+                      disabled={saving !== null || !selectedProductId}
+                      type="submit"
+                      onClick={() => { opportunitySubmitMode.current = "discovery"; }}
+                    >
+                      {saving === "opportunity"
+                        ? t("workspace.saving")
+                        : t("workspace.saveAndStartDiscovery")}
+                    </button>
+                  </div>
+                )}
               </form>
             )}
             {creationModal === "initiative" && (

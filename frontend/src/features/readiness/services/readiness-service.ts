@@ -10,6 +10,7 @@ export function createReadinessJob(initiativeId: string, payload: ReadinessJobRe
 export function getReadinessJob(jobId: string) { return apiFetch<ReadinessAssessmentJob>(`/readiness-assessment-jobs/${jobId}`); }
 export function retryReadinessJob(jobId: string) { return apiFetch<ReadinessAssessmentJob>(`/readiness-assessment-jobs/${jobId}/retry`, { method: "POST" }); }
 export function getReadinessAssessment(assessmentId: string) { return apiFetch<ReadinessAssessment>(`/readiness-assessments/${assessmentId}`); }
+export function listInitiativeAssessments(initiativeId: string) { return apiFetch<ReadinessAssessment[]>(`/initiatives/${initiativeId}/readiness-assessments`); }
 export function listProposals(initiativeId: string, assessmentId: string) { return apiFetch<Proposal[]>(`/initiatives/${initiativeId}/readiness-assessments/${assessmentId}/proposals`); }
 export function listInitiativeProposals(initiativeId: string, status?: Proposal["status"]) { const query = status ? `?status=${status}` : ""; return apiFetch<Proposal[]>(`/initiatives/${initiativeId}/proposals${query}`); }
 export function listFilteredProposals(filters: { status?: Proposal["status"]; productId?: string; opportunityId?: string; initiativeId?: string; limit?: number } = {}) {
