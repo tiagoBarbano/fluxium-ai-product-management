@@ -5,7 +5,7 @@
   "title": "Fluxium AI Product Management MVP",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-21T21:00:45Z",
-  "updatedAt": "2026-12-21T21:00:58Z",
+  "updatedAt": "2026-12-21T21:00:59Z",
   "artifacts": {
     "specification": "docs/domains/product-management/mvp/specification.md",
     "analysis": "docs/domains/product-management/mvp/analysis.md",
@@ -54,7 +54,11 @@
       "approver": "tiagoBarbano"
     },
     "testing": {
-      "status": "not_started"
+      "status": "in_progress",
+      "updatedAt": "2026-12-21T21:00:59Z",
+      "evidence": [
+        "etapa 'testing' iniciada via sdd/scripts/control.py start"
+      ]
     },
     "traceability": {
       "status": "not_started"
@@ -205,6 +209,16 @@
       "actor": "agente-sdd",
       "evidence": [
         "Aprovacao humana registrada na conversa OpenCode em 2026-12-21; incrementos de implementacao nos commits 1d9a185, 95a59c8 e e4047d2"
+      ]
+    },
+    {
+      "at": "2026-12-21T21:00:59Z",
+      "stage": "testing",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'testing' iniciada via sdd/scripts/control.py start"
       ]
     }
   ]
