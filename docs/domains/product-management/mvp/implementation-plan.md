@@ -1041,9 +1041,9 @@ Revisao do plano herdado (v0.1) contra a `specification.md` aprovada no run
 
 - Metas do piloto (18.1.7) sao criterios de sucesso do piloto, nao contrato
   de implementacao; ficam na specification e no criterio do piloto.
-- A documentacao final do contrato de claims (18.1.6) deve ser extraida do
-  codigo do backend durante a implementacao (etapa `implementation`), na
-  fundacao de autenticacao.
+- A documentacao final do contrato de claims (18.1.6) foi extraida do
+  codigo do backend na etapa `implementation` e documentada na secao 20
+  deste plano (2026-12-21).
 
 ### 17.4 Conclusao da revisao
 
@@ -1199,3 +1199,90 @@ secao 9.2. Resultado: base conformante com seis lacunas mapeadas.
   entregue no incremento anterior, sem impacto nas lacunas acima.
 - Contrato de claims de identidade (18.1.6, 17.3) permanece pendente de
   extracao e documentacao a partir do codigo do provider interno.
+
+### 19.5 Status de implementacao (2026-12-21)
+
+Increments I1-I6 implementados no commit `1d9a185`
+(`feat(backend): implementa incrementos I1-I6 do levantamento de
+conformidade`), com suíte de testes unitários do backend passando
+(183 testes; `backend/tests/unit` + `tests/test_health.py`).
+
+| ID | Lacuna resolvida | Evidência |
+|----|------------------|-----------|
+| G1/I1 | Máquina de estados + endpoint de transição + gate de readiness | `backend/app/features/initiatives/` (entidades, service, router, schemas); testes em `backend/tests/unit/features/initiatives/test_service.py` |
+| G2/I2 | Score mínimo e pesos configuráveis via `Settings` | `backend/app/config/settings.py`; testes em `backend/tests/unit/test_settings.py` |
+| G3/I3 | Snapshot imutável do Product Model + auditoria de assessment | `backend/app/features/readiness/`; testes em `backend/tests/unit/features/readiness/test_service.py` |
+| G4/I4 | Ciclo OKR com unicidade por Product | `backend/app/features/okrs/`; testes em `backend/tests/unit/features/okrs/test_service.py` |
+| G5/I5 | Auditoria de criação/atualização/transição de Initiative | `backend/app/features/initiatives/service.py` (`_record_audit`) |
+| G6/I6 | Arquivamento de produto sem exclusão física | `backend/app/features/products/`; testes em `backend/tests/unit/features/products/test_service.py` |
+
+Pendências remanescentes da etapa `implementation` (seção 19.4 e plano
+9.2): hardening de `ensure_indexes` no startup. A extração/documentação do
+contrato de claims de identidade (18.1.6/17.3) foi concluída na seção 20.
+
+## 20. Contrato de claims de identidade (congelado, decisão 18.1.6)
+
+Contrato final extraído do código do provedor de identidade interno
+(`backend/app/shared/auth/`: `oidc.py`, `security.py`, `auth_model.py`,
+`identity_service.py`) em 2026-12-21, durante a etapa `implementation`.
+O domínio consome o contrato por meio da porta `TokenVerifier`/
+`get_current_principal`, sem acoplamento ao formato JWT interno.
+
+### 20.1 Claims emitidos (access token e id_token)
+
+Emitidos por `OidcTokenIssuer.issue` (`oidc.py`):
+
+| Claim | Tipo | Origem | Observações |
+|---|---|---|---|
+| `sub` | string | `user:<uuid>` ou `consumer:<uuid>` | obrigatório na validação |
+| `exp` | number | agora + TTL do token | obrigatório na validação |
+| `iat` | number | agora | |
+| `jti` | string | uuid4 | unicidade do token |
+| `iss` | string | `FLUXIUM_IDENTITY_JWT_ISSUER` ou `fluxium-internal` | validado somente se configurado |
+| `aud` | string/lista | `FLUXIUM_IDENTITY_JWT_AUDIENCE` ou `fluxium-api` | validado somente se configurado; no id_token vira `[preferred_username ou sub]` |
+| `typ` | string | `Bearer` (access) / `ID` (id_token) | |
+| `azp` | string | `preferred_username` ou `sub` | |
+| `scope` | string | padrão `openid` | |
+| `tenant_id` | string | registro do usuário/consumidor | **claim de domínio obrigatória** |
+| `workspace_ids` | lista de strings | registro do usuário/consumidor | fallback: `FLUXIUM_DEFAULT_WORKSPACE_ID` quando o registro não tem workspaces (`_resolve_workspace_ids`) |
+| `roles` | lista de strings | registro do usuário/consumidor | valores canônicos de `UserRole` |
+| `groups` | lista de strings | espelho de `roles` | compatibilidade com convenções de grupo |
+| `preferred_username` | string | opcional | `service-account-<client_id>` para consumers |
+| extras | qualquer | `consumer_id`, `client_id`, `consumer_name` | apenas para consumers; nomes protegidos (lista acima) não podem ser sobrescritos |
+
+Assinatura: `HS256` (segredo simétrico) ou `RS256` (par de chaves
+`FLUXIUM_IDENTITY_JWT_PRIVATE_KEY`/`PUBLIC_KEY`, com `kid`
+`FLUXIUM_IDENTITY_JWT_KEY_ID`); JWKS público disponível apenas em RS256.
+
+### 20.2 Claims aceitos na validação (normalização)
+
+`JwtTokenVerifier.verify` + `_normalize_claims` (`security.py`) aceitam
+variações de nomenclatura e toleram claims ausentes quando não críticos:
+
+| Claim canônica | Alternativas aceitas | Regra |
+|---|---|---|
+| `sub` → `IdentityClaims.subject` | — | obrigatório (`require: ["sub", "exp"]`); vazio ⇒ 401 |
+| `tenant_id` | `tenantId` | obrigatório no modelo (`min_length=1`) |
+| `roles` | `realm_access.roles` (estilo Keycloak) | mesclados; strings são divididas por vírgula/espaços; normalizadas para `UserRole` em maiúsculas; role desconhecida ⇒ 401 "Token contains an unsupported role" |
+| `workspace_ids` | `workspaceIds`, `workspace_id`, `workspaceId` | mesclados em conjunto; ausente ⇒ conjunto vazio (acesso negado por escopo) |
+
+Payload completo é preservado em `IdentityClaims.raw` (`extra="allow"`),
+permitindo evolução sem perda de informação.
+
+### 20.3 Modelo interno de autorização
+
+- `IdentityClaims` (`auth_model.py`): `subject`, `tenant_id`,
+  `workspace_ids: frozenset[str]`, `roles: frozenset[UserRole]`, `raw`.
+- `UserRole`: `ADMIN`, `PRODUCT_MANAGER`, `CONTRIBUTOR`, `VIEWER`.
+- Autorização por rota: `require_roles(...)` (`authorization.py`) compara
+  `principal.roles`; escopo de workspace compara `principal.workspace_ids`
+  com o `workspace_id` do recurso (REQ-MVP-001).
+- Refresh token de usuário: opaco (hash SHA-256 em repositório), TTL
+  `FLUXIUM_IDENTITY_REFRESH_TOKEN_TTL_SECONDS`, uso único.
+
+### 20.4 Congelamento
+
+Este contrato é a fonte canônica para integrações futuras (decisão 18.1.6):
+novos provedores devem emitir as claims da tabela 20.1; consumidores devem
+aceitar as variações da tabela 20.2. Alterações no contrato exigem nova
+decisão humana registrada no run SDD.
