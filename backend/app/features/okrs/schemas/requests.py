@@ -44,6 +44,7 @@ class CreateObjectiveRequest(BaseModel):
     description: str = Field(min_length=1, max_length=2000)
     key_results: list[CreateKeyResultRequest] = Field(min_length=1, max_length=50)
     product_id: str = Field(min_length=1)
+    cycle: str | None = Field(default=None, min_length=1, max_length=100)
 
     model_config = ConfigDict(str_strip_whitespace=True)
 

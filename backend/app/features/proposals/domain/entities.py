@@ -32,10 +32,12 @@ class Proposal:
     expected_initiative_version: int
     business_document: dict[str, object] = field(default_factory=dict)
 
+    # `status` is intentionally absent: Initiative status changes must go
+    # through the status transition endpoint (state machine + readiness gate).
     MUTABLE_INITIATIVE_FIELDS: ClassVar[frozenset[str]] = frozenset({
         "title", "objective", "scope", "problem_id", "hypothesis_ids",
         "objective_ids", "evidence_ids", "out_of_scope", "readiness_score",
-        "readiness_confidence", "delivery_confidence", "outcome_confidence", "status",
+        "readiness_confidence", "delivery_confidence", "outcome_confidence",
     })
 
     @classmethod

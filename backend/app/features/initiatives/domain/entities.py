@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import ClassVar
 from uuid import uuid4
 
 from .enums import InitiativeStatus
@@ -58,6 +59,35 @@ class Initiative:
     created_at: datetime
     updated_at: datetime
     version: int = 1
+
+    ALLOWED_TRANSITIONS: ClassVar[dict[InitiativeStatus, frozenset[InitiativeStatus]]] = {
+        InitiativeStatus.DRAFT: frozenset({InitiativeStatus.DISCOVERY}),
+        InitiativeStatus.DISCOVERY: frozenset({InitiativeStatus.READY_FOR_PRIORITIZATION}),
+        InitiativeStatus.READY_FOR_PRIORITIZATION: frozenset({InitiativeStatus.PRIORITIZED}),
+        InitiativeStatus.PRIORITIZED: frozenset(
+            {InitiativeStatus.READY_FOR_DELIVERY, InitiativeStatus.CANCELLED}
+        ),
+        InitiativeStatus.READY_FOR_DELIVERY: frozenset(),
+        InitiativeStatus.CANCELLED: frozenset(),
+    }
+
+    def can_transition_to(self, target_status: InitiativeStatus | str) -> bool:
+        return InitiativeStatus(target_status) in self.ALLOWED_TRANSITIONS.get(self.status, frozenset())
+
+    def transition_to(
+        self, target_status: InitiativeStatus | str, *, expected_version: int, now: datetime | None = None
+    ) -> None:
+        if expected_version != self.version:
+            raise ValueError(f"Expected Initiative version {expected_version}, current version is {self.version}")
+        target = InitiativeStatus(target_status)
+        if target not in self.ALLOWED_TRANSITIONS.get(self.status, frozenset()):
+            raise ValueError(f"Invalid Initiative transition: {self.status.value} -> {target.value}")
+        self.status = target
+        timestamp = now or datetime.now(UTC)
+        if timestamp.tzinfo is None:
+            raise ValueError("Initiative timestamps must be timezone-aware")
+        self.version += 1
+        self.updated_at = timestamp
 
     @classmethod
     def create(
@@ -125,8 +155,8 @@ class Initiative:
                 setattr(self, field_name, _identifiers(list(changes[field_name]), field_name[:-1]))
         if changes.get("problem_id") is not None:
             self.problem_id = _optional_text(str(changes["problem_id"]), "problem_id", 100)
-        if changes.get("status") is not None:
-            self.status = InitiativeStatus(changes["status"])
+        if "status" in changes:
+            raise ValueError("Initiative status changes must use the status transition endpoint")
         timestamp = now or datetime.now(UTC)
         if timestamp.tzinfo is None:
             raise ValueError("Initiative timestamps must be timezone-aware")

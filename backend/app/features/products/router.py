@@ -4,14 +4,15 @@ from ...database.mongo import get_database
 from ...shared.auth import IdentityClaims, UserRole
 from ...shared.auth.authorization import require_roles
 from .repository import MongoProductRepository
-from .schemas.requests import CreateProductRequest, UpdateProductRequest
+from .schemas.requests import ArchiveProductRequest, CreateProductRequest, UpdateProductRequest
 from .schemas.responses import ProductListResponse, ProductResponse
 from .domain.entities import ProductVersionConflict
-from .service import ProductAccessError, ProductNotFoundError, ProductService
+from .service import ProductAccessError, ProductConflictError, ProductNotFoundError, ProductService
 
 
 router = APIRouter(prefix="/products", tags=["products"])
 write_roles = require_roles(UserRole.ADMIN, UserRole.PRODUCT_MANAGER, UserRole.CONTRIBUTOR)
+archive_roles = require_roles(UserRole.ADMIN, UserRole.PRODUCT_MANAGER)
 read_roles = require_roles(UserRole.ADMIN, UserRole.PRODUCT_MANAGER, UserRole.CONTRIBUTOR, UserRole.VIEWER)
 
 
@@ -78,3 +79,21 @@ async def update_product(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ProductAccessError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@router.post("/{product_id}/archive", response_model=ProductResponse)
+async def archive_product(
+    request: ArchiveProductRequest,
+    product_id: str = Path(min_length=1, max_length=100),
+    principal: IdentityClaims = Depends(archive_roles),
+    service: ProductService = Depends(get_product_service),
+) -> ProductResponse:
+    try:
+        product = await service.archive(product_id, request, principal.tenant_id, principal.workspace_ids)
+        return ProductResponse.from_entity(product)
+    except ProductNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ProductAccessError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except (ProductConflictError, ProductVersionConflict) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc

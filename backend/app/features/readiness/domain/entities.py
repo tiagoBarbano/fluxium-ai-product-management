@@ -1,6 +1,7 @@
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, ClassVar, Iterable
+from typing import Any, ClassVar
 from uuid import uuid4
 
 
@@ -123,10 +124,12 @@ class ReadinessAssessment:
         prompt_version: str,
         created_by: str,
         source_context: dict[str, Any] | None = None,
+        weights: Mapping[str, float] | None = None,
         assessment_id: str | None = None,
         now: datetime | None = None,
     ) -> "ReadinessAssessment":
-        expected = set(DIMENSION_WEIGHTS)
+        effective_weights = dict(weights) if weights is not None else dict(DIMENSION_WEIGHTS)
+        expected = set(effective_weights)
         actual = {dimension.name for dimension in dimensions}
         if actual != expected or len(dimensions) != len(expected):
             raise ValueError("All readiness dimensions must be provided exactly once")
@@ -135,7 +138,7 @@ class ReadinessAssessment:
         timestamp = now or datetime.now(UTC)
         if timestamp.tzinfo is None:
             raise ValueError("Assessment timestamps must be timezone-aware")
-        score = round(sum(dimension.score * DIMENSION_WEIGHTS[dimension.name] for dimension in dimensions), 2)
+        score = round(sum(dimension.score * effective_weights[dimension.name] for dimension in dimensions), 2)
         return cls(
             id=_text(assessment_id or str(uuid4()), "id", 100),
             initiative_id=_text(initiative_id, "initiative_id", 100),

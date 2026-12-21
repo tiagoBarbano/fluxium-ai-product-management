@@ -24,3 +24,9 @@ class UpdateProductRequest(BaseModel):
         if self.name is None and self.description is None and self.vision is None:
             raise ValueError("At least one Product field must be provided")
         return self
+
+
+class ArchiveProductRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    expected_version: int = Field(gt=0)

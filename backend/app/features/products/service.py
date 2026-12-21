@@ -1,6 +1,10 @@
 from .domain.entities import Product, ProductVersionConflict
 from .repository import ProductRepository
-from .schemas.requests import CreateProductRequest, UpdateProductRequest
+from .schemas.requests import (
+    ArchiveProductRequest,
+    CreateProductRequest,
+    UpdateProductRequest,
+)
 
 
 class ProductNotFoundError(LookupError):
@@ -8,6 +12,10 @@ class ProductNotFoundError(LookupError):
 
 
 class ProductAccessError(PermissionError):
+    pass
+
+
+class ProductConflictError(ValueError):
     pass
 
 
@@ -55,6 +63,26 @@ class ProductService:
             description=request.description,
             vision=request.vision,
         )
+        if not await self._repository.replace(tenant_id, product, expected_version):
+            raise ProductVersionConflict("Product was modified by another request")
+        return product
+
+    async def archive(
+        self,
+        product_id: str,
+        request: ArchiveProductRequest,
+        tenant_id: str,
+        workspace_ids: set[str],
+    ) -> Product:
+        product = await self.get(product_id, tenant_id)
+        self._check_workspace(product.workspace_id, workspace_ids)
+        expected_version = request.expected_version
+        try:
+            product.archive(expected_version=expected_version)
+        except ProductVersionConflict:
+            raise
+        except ValueError as exc:
+            raise ProductConflictError(str(exc)) from exc
         if not await self._repository.replace(tenant_id, product, expected_version):
             raise ProductVersionConflict("Product was modified by another request")
         return product

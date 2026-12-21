@@ -3,6 +3,13 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from ..domain.enums import InitiativeStatus
 
 
+class TransitionInitiativeStatusRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    target_status: InitiativeStatus
+    expected_version: int = Field(gt=0)
+
+
 class CreateInitiativeRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -37,14 +44,13 @@ class UpdateInitiativeRequest(BaseModel):
     readiness_confidence: float | None = Field(default=None, ge=0, le=1)
     delivery_confidence: float | None = Field(default=None, ge=0, le=1)
     outcome_confidence: float | None = Field(default=None, ge=0, le=1)
-    status: InitiativeStatus | None = None
 
     @model_validator(mode="after")
     def require_change(self) -> "UpdateInitiativeRequest":
         if not any(getattr(self, field) is not None for field in (
             "title", "objective", "scope", "problem_id", "hypothesis_ids", "objective_ids",
             "evidence_ids", "out_of_scope", "readiness_score", "readiness_confidence",
-            "delivery_confidence", "outcome_confidence", "status",
+            "delivery_confidence", "outcome_confidence",
         )):
             raise ValueError("At least one Initiative field must be provided")
         return self

@@ -1,6 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, Path, status
 
+from ...config.settings import get_settings
 from ...database.mongo import get_database
+from ...shared.audit.repository import MongoAuditRepository
+from ...shared.audit.service import AuditService
 from ...shared.auth import IdentityClaims, UserRole
 from ...shared.auth.authorization import require_roles
 from ..business_problems.repository import MongoBusinessProblemRepository
@@ -8,8 +11,9 @@ from ..evidence.repository import MongoHypothesisReferenceRepository
 from ..okrs.repository import MongoObjectiveRepository
 from ..opportunities.repository import MongoOpportunityRepository
 from ..products.repository import MongoProductRepository
+from ..readiness.repository import MongoReadinessAssessmentRepository
 from .repository import MongoInitiativeRepository
-from .schemas.requests import CreateInitiativeRequest, UpdateInitiativeRequest
+from .schemas.requests import CreateInitiativeRequest, TransitionInitiativeStatusRequest, UpdateInitiativeRequest
 from .schemas.responses import InitiativeResponse
 from .service import InitiativeAccessError, InitiativeConflictError, InitiativeNotFoundError, InitiativeReferenceError, InitiativeService
 
@@ -21,6 +25,7 @@ read_roles = require_roles(UserRole.ADMIN, UserRole.PRODUCT_MANAGER, UserRole.CO
 
 def get_initiative_service() -> InitiativeService:
     database = get_database()
+    settings = get_settings()
     return InitiativeService(
         MongoInitiativeRepository(database["initiatives"]),
         MongoProductRepository(database["products"]),
@@ -28,6 +33,9 @@ def get_initiative_service() -> InitiativeService:
         MongoBusinessProblemRepository(database["business_problems"]),
         MongoHypothesisReferenceRepository(database["hypotheses"]),
         MongoObjectiveRepository(database["objectives"]),
+        readiness=MongoReadinessAssessmentRepository(database["assessments"], database["initiatives"]),
+        min_readiness_score=settings.readiness_min_score,
+        audit=AuditService(MongoAuditRepository(database["audit_events"])),
     )
 
 
@@ -82,10 +90,35 @@ async def update_initiative(
     service: InitiativeService = Depends(get_initiative_service),
 ) -> InitiativeResponse:
     try:
-        return InitiativeResponse.from_entity(await service.update(initiative_id, request, principal.tenant_id, principal.workspace_ids))
+        return InitiativeResponse.from_entity(
+            await service.update(initiative_id, request, principal.tenant_id, principal.workspace_ids, principal.subject)
+        )
     except InitiativeNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except InitiativeReferenceError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except InitiativeAccessError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except InitiativeConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post(
+    "/initiatives/{initiative_id}/status-transitions",
+    response_model=InitiativeResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def transition_initiative_status(
+    request: TransitionInitiativeStatusRequest,
+    initiative_id: str = Path(min_length=1, max_length=100),
+    principal: IdentityClaims = Depends(write_roles),
+    service: InitiativeService = Depends(get_initiative_service),
+) -> InitiativeResponse:
+    try:
+        return InitiativeResponse.from_entity(
+            await service.transition(initiative_id, request, principal.tenant_id, principal.workspace_ids, principal.subject)
+        )
+    except InitiativeNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except InitiativeAccessError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc

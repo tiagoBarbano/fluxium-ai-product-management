@@ -7,7 +7,13 @@ from ..products.repository import MongoProductRepository
 from .repository import MongoObjectiveRepository
 from .schemas.requests import CreateObjectiveRequest, UpdateObjectiveRequest
 from .schemas.responses import ObjectiveResponse
-from .service import ObjectiveAccessError, ObjectiveNotFoundError, ObjectiveReferenceError, ObjectiveService
+from .service import (
+    ObjectiveAccessError,
+    ObjectiveCycleError,
+    ObjectiveNotFoundError,
+    ObjectiveReferenceError,
+    ObjectiveService,
+)
 
 
 router = APIRouter(prefix="/objectives", tags=["okrs"])
@@ -36,6 +42,8 @@ async def create_objective(
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except ObjectiveReferenceError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ObjectiveCycleError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.get("", response_model=list[ObjectiveResponse])

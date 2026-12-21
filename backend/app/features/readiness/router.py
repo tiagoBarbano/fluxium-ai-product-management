@@ -3,7 +3,10 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, status
 
+from ...config.settings import get_settings
 from ...database.mongo import get_database
+from ...shared.audit.repository import MongoAuditRepository
+from ...shared.audit.service import AuditService
 from ...shared.auth import IdentityClaims, UserRole
 from ...shared.auth.authorization import require_roles
 from ...shared.jobs import JobService, RedisJobStore
@@ -31,8 +34,11 @@ read_roles = require_roles(UserRole.ADMIN, UserRole.PRODUCT_MANAGER, UserRole.CO
 
 def get_readiness_assessment_service() -> ReadinessAssessmentService:
     database = get_database()
+    settings = get_settings()
     return ReadinessAssessmentService(
-        MongoReadinessAssessmentRepository(database["assessments"], database["initiatives"])
+        MongoReadinessAssessmentRepository(database["assessments"], database["initiatives"]),
+        weights=settings.effective_readiness_dimension_weights,
+        audit=AuditService(MongoAuditRepository(database["audit_events"])),
     )
 
 

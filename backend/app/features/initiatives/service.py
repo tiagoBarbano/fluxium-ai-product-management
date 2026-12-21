@@ -1,11 +1,15 @@
+from ...shared.audit.service import AuditService
+from ...shared.observability.request_context import get_correlation_id, get_trace_id
 from ..business_problems.repository import BusinessProblemRepository
 from ..okrs.repository import ObjectiveRepository
 from ..opportunities.repository import OpportunityRepository
 from ..products.repository import ProductRepository
 from ..evidence.repository import HypothesisReferenceRepository
+from ..readiness.repository import ReadinessAssessmentRepository
 from .domain.entities import Initiative
+from .domain.enums import InitiativeStatus
 from .repository import InitiativeRepository
-from .schemas.requests import CreateInitiativeRequest, UpdateInitiativeRequest
+from .schemas.requests import CreateInitiativeRequest, TransitionInitiativeStatusRequest, UpdateInitiativeRequest
 
 
 class InitiativeNotFoundError(LookupError):
@@ -33,6 +37,10 @@ class InitiativeService:
         problems: BusinessProblemRepository,
         hypotheses: HypothesisReferenceRepository,
         objectives: ObjectiveRepository,
+        *,
+        readiness: ReadinessAssessmentRepository | None = None,
+        min_readiness_score: float = 70.0,
+        audit: AuditService | None = None,
     ) -> None:
         self._repository = repository
         self._products = products
@@ -40,6 +48,9 @@ class InitiativeService:
         self._problems = problems
         self._hypotheses = hypotheses
         self._objectives = objectives
+        self._readiness = readiness
+        self._min_readiness_score = min_readiness_score
+        self._audit = audit
 
     async def create(
         self,
@@ -75,6 +86,15 @@ class InitiativeService:
             outcome_confidence=request.outcome_confidence,
         )
         await self._repository.insert(tenant_id, initiative)
+        await self._record_audit(
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            actor=created_by,
+            action="initiative.created",
+            initiative=initiative,
+            before_version=None,
+            after_version=initiative.version,
+        )
         return initiative
 
     async def get(self, initiative_id: str, tenant_id: str, workspace_ids: frozenset[str] | set[str]) -> Initiative:
@@ -97,12 +117,14 @@ class InitiativeService:
         request: UpdateInitiativeRequest,
         tenant_id: str,
         workspace_ids: frozenset[str] | set[str],
+        actor: str = "unknown",
     ) -> Initiative:
         initiative = await self.get(initiative_id, tenant_id, workspace_ids)
         opportunity = await self._opportunities.find_by_id(tenant_id, initiative.opportunity_id)
         if opportunity is None or opportunity.workspace_id != initiative.workspace_id:
             raise InitiativeReferenceError("Opportunity not found")
         await self._validate_references(request, tenant_id, initiative.workspace_id, opportunity)
+        before_version = initiative.version
         try:
             initiative.update(
                 expected_version=request.expected_version,
@@ -112,7 +134,88 @@ class InitiativeService:
             raise InitiativeConflictError(str(exc)) from exc
         if not await self._repository.replace(tenant_id, initiative, request.expected_version):
             raise InitiativeConflictError("Initiative was updated by another request")
+        await self._record_audit(
+            tenant_id=tenant_id,
+            workspace_id=initiative.workspace_id,
+            actor=actor,
+            action="initiative.updated",
+            initiative=initiative,
+            before_version=before_version,
+            after_version=initiative.version,
+        )
         return initiative
+
+    async def transition(
+        self,
+        initiative_id: str,
+        request: TransitionInitiativeStatusRequest,
+        tenant_id: str,
+        workspace_ids: frozenset[str] | set[str],
+        actor: str,
+    ) -> Initiative:
+        initiative = await self.get(initiative_id, tenant_id, workspace_ids)
+        before_version = initiative.version
+        from_status = initiative.status.value
+        if request.target_status is InitiativeStatus.READY_FOR_DELIVERY:
+            await self._assert_readiness_gate(initiative, tenant_id, workspace_ids)
+        try:
+            initiative.transition_to(request.target_status, expected_version=request.expected_version)
+        except ValueError as exc:
+            raise InitiativeConflictError(str(exc)) from exc
+        if not await self._repository.replace(tenant_id, initiative, request.expected_version):
+            raise InitiativeConflictError("Initiative was updated by another request")
+        await self._record_audit(
+            tenant_id=tenant_id,
+            workspace_id=initiative.workspace_id,
+            actor=actor,
+            action="initiative.status_transitioned",
+            initiative=initiative,
+            before_version=before_version,
+            after_version=initiative.version,
+            metadata={"from_status": from_status, "to_status": request.target_status.value},
+        )
+        return initiative
+
+    async def _assert_readiness_gate(
+        self, initiative: Initiative, tenant_id: str, workspace_ids: frozenset[str] | set[str]
+    ) -> None:
+        if self._readiness is None:
+            raise InitiativeConflictError("Readiness assessments are not available for this transition")
+        assessments = await self._readiness.list_by_initiative(tenant_id, set(workspace_ids), initiative.id)
+        latest = assessments[0] if assessments else None
+        if latest is None or latest.score < self._min_readiness_score:
+            raise InitiativeConflictError(
+                f"Initiative requires a readiness score of at least {self._min_readiness_score} "
+                "to reach READY_FOR_DELIVERY"
+            )
+
+    async def _record_audit(
+        self,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+        actor: str,
+        action: str,
+        initiative: Initiative,
+        before_version: int | None,
+        after_version: int,
+        metadata: dict | None = None,
+    ) -> None:
+        if self._audit is None:
+            return
+        await self._audit.record(
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            actor=actor,
+            action=action,
+            resource="initiative",
+            resource_id=initiative.id,
+            before_version=before_version,
+            after_version=after_version,
+            correlation_id=get_correlation_id() or None,
+            trace_id=get_trace_id() or None,
+            metadata=metadata or {},
+        )
 
     async def _validate_references(self, request: object, tenant_id: str, workspace_id: str, opportunity: object) -> None:
         problem_id = getattr(request, "problem_id", None)

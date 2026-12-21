@@ -1,5 +1,9 @@
+import dataclasses
+from collections.abc import Mapping
 from typing import Any
 
+from ...shared.audit.service import AuditService
+from ...shared.observability.request_context import get_correlation_id, get_trace_id
 from .domain.entities import ReadinessAssessment, ReadinessDimensionScore
 from .repository import ReadinessAssessmentRepository
 from .schemas.requests import CreateReadinessAssessmentRequest
@@ -18,8 +22,16 @@ class ReadinessInitiativeNotFoundError(LookupError):
 
 
 class ReadinessAssessmentService:
-    def __init__(self, repository: ReadinessAssessmentRepository) -> None:
+    def __init__(
+        self,
+        repository: ReadinessAssessmentRepository,
+        *,
+        weights: Mapping[str, float] | None = None,
+        audit: AuditService | None = None,
+    ) -> None:
         self._repository = repository
+        self._weights = dict(weights) if weights is not None else None
+        self._audit = audit
 
     async def create(
         self,
@@ -31,14 +43,15 @@ class ReadinessAssessmentService:
         job_id: str | None = None,
         source_context: dict[str, Any] | None = None,
     ) -> ReadinessAssessment:
-        initiative = await self._repository.find_initiative(tenant_id, initiative_id)
+        initiative = await self._repository.find_initiative_context(tenant_id, initiative_id)
         if initiative is None:
             raise ReadinessInitiativeNotFoundError("Initiative not found")
         self._check_workspace(initiative.workspace_id, workspace_ids)
+        dimensions = tuple(ReadinessDimensionScore(**dimension.model_dump()) for dimension in request.dimensions)
         assessment = ReadinessAssessment.create(
             initiative_id=initiative.id,
             workspace_id=initiative.workspace_id,
-            dimensions=tuple(ReadinessDimensionScore(**dimension.model_dump()) for dimension in request.dimensions),
+            dimensions=dimensions,
             missing_information=tuple(request.missing_information),
             open_questions=tuple(request.open_questions),
             confidence=request.confidence,
@@ -47,10 +60,47 @@ class ReadinessAssessmentService:
             model=request.model,
             prompt_version=request.prompt_version,
             created_by=created_by,
-            source_context=source_context,
+            source_context=source_context if source_context is not None else self._build_snapshot(initiative, dimensions),
+            weights=self._weights,
         )
         await self._repository.insert(tenant_id, assessment, job_id)
+        if self._audit is not None:
+            await self._audit.record(
+                tenant_id=tenant_id,
+                workspace_id=initiative.workspace_id,
+                actor=created_by,
+                action="readiness.assessment_created",
+                resource="readiness_assessment",
+                resource_id=assessment.id,
+                assessment=assessment.id,
+                provider=assessment.provider,
+                model=assessment.model,
+                prompt=assessment.prompt_version,
+                correlation_id=get_correlation_id() or None,
+                trace_id=get_trace_id() or None,
+                metadata={"initiative_id": initiative.id, "score": assessment.score, "confidence": assessment.confidence},
+            )
         return assessment
+
+    @staticmethod
+    def _build_snapshot(
+        initiative: Any,
+        dimensions: tuple[ReadinessDimensionScore, ...],
+    ) -> dict[str, Any]:
+        """Freeze the evaluated Product Model so the assessment stays reproducible (RN-004, 18.1.4)."""
+        try:
+            initiative_snapshot = dataclasses.asdict(initiative)
+        except TypeError:
+            initiative_snapshot = {
+                key: value
+                for key, value in vars(initiative).items()
+            } if not isinstance(initiative, type) else {}
+        return {
+            "initiative": initiative_snapshot,
+            "submitted_context": {},
+            "readiness_dimensions": {dimension.name: dimension.score for dimension in dimensions},
+            "manual_content": None,
+        }
 
     async def find_id_by_job(
         self, job_id: str, tenant_id: str, workspace_ids: set[str] | frozenset[str]

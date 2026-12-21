@@ -21,6 +21,10 @@ class ObjectiveReferenceError(ValueError):
     pass
 
 
+class ObjectiveCycleError(ValueError):
+    pass
+
+
 class ObjectiveService:
     def __init__(
         self,
@@ -39,6 +43,7 @@ class ObjectiveService:
     ) -> Objective:
         self._check_workspace(workspace_id, workspace_ids)
         await self._validate_product(request.product_id, tenant_id, workspace_id)
+        await self._validate_cycle(request, tenant_id)
         objective = Objective(
             id=str(uuid4()),
             title=request.title,
@@ -46,6 +51,7 @@ class ObjectiveService:
             key_results=[KeyResult(**result.model_dump()) for result in request.key_results],
             product_id=request.product_id,
             workspace_id=workspace_id,
+            cycle=request.cycle,
         )
         await self._repository.insert(tenant_id, objective)
         return objective
@@ -53,6 +59,16 @@ class ObjectiveService:
     async def _validate_product(self, product_id: str, tenant_id: str, workspace_id: str) -> None:
         product = await self._products.find_by_id(tenant_id, product_id)
         self._validate_reference(product, workspace_id, "Product")
+
+    async def _validate_cycle(self, request: CreateObjectiveRequest, tenant_id: str) -> None:
+        if request.cycle is None:
+            return
+        objectives = await self._repository.list_by_product(tenant_id, request.product_id)
+        cycles = {objective.cycle for objective in objectives if objective.cycle is not None}
+        if cycles and cycles != {request.cycle}:
+            raise ObjectiveCycleError(
+                "Product already has an active OKR cycle; only one explicit cycle per Product is allowed"
+            )
 
     async def get(self, objective_id: str, tenant_id: str, workspace_ids: set[str]) -> Objective:
         objective = await self._repository.find_by_id(tenant_id, objective_id)

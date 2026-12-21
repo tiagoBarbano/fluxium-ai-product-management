@@ -1,8 +1,9 @@
 import pytest
 
 from app.features.products.domain.entities import Product, ProductVersionConflict
-from app.features.products.schemas.requests import CreateProductRequest, UpdateProductRequest
-from app.features.products.service import ProductAccessError, ProductService
+from app.features.products.domain.enums import ProductStatus
+from app.features.products.schemas.requests import ArchiveProductRequest, CreateProductRequest, UpdateProductRequest
+from app.features.products.service import ProductAccessError, ProductConflictError, ProductService
 
 
 class FakeProductRepository:
@@ -103,3 +104,79 @@ async def test_product_update_rejects_stale_version(service):
             "tenant-1",
             {"workspace-1"},
         )
+
+
+@pytest.mark.asyncio
+async def test_archive_product_marks_as_archived_without_deletion(service):
+    product = await service.create(
+        CreateProductRequest(workspace_id="workspace-1", name="Core Product", created_by="user-1"),
+        "tenant-1",
+        "user-1",
+        {"workspace-1"},
+    )
+
+    archived = await service.archive(product.id, ArchiveProductRequest(expected_version=1), "tenant-1", {"workspace-1"})
+
+    assert archived.status is ProductStatus.ARCHIVED
+    assert archived.version == 2
+    stored = await service.get(product.id, "tenant-1")
+    assert stored is archived
+
+
+@pytest.mark.asyncio
+async def test_archive_product_rejects_stale_version(service):
+    product = await service.create(
+        CreateProductRequest(workspace_id="workspace-1", name="Core Product", created_by="user-1"),
+        "tenant-1",
+        "user-1",
+        {"workspace-1"},
+    )
+
+    with pytest.raises(ProductVersionConflict):
+        await service.archive(product.id, ArchiveProductRequest(expected_version=9), "tenant-1", {"workspace-1"})
+
+
+@pytest.mark.asyncio
+async def test_archive_product_twice_is_conflict(service):
+    product = await service.create(
+        CreateProductRequest(workspace_id="workspace-1", name="Core Product", created_by="user-1"),
+        "tenant-1",
+        "user-1",
+        {"workspace-1"},
+    )
+    await service.archive(product.id, ArchiveProductRequest(expected_version=1), "tenant-1", {"workspace-1"})
+
+    with pytest.raises(ProductConflictError):
+        await service.archive(product.id, ArchiveProductRequest(expected_version=2), "tenant-1", {"workspace-1"})
+
+
+@pytest.mark.asyncio
+async def test_archived_product_cannot_be_updated(service):
+    product = await service.create(
+        CreateProductRequest(workspace_id="workspace-1", name="Core Product", created_by="user-1"),
+        "tenant-1",
+        "user-1",
+        {"workspace-1"},
+    )
+    await service.archive(product.id, ArchiveProductRequest(expected_version=1), "tenant-1", {"workspace-1"})
+
+    with pytest.raises(ValueError):
+        await service.update(
+            product.id,
+            UpdateProductRequest(expected_version=2, name="Rename After Archive"),
+            "tenant-1",
+            {"workspace-1"},
+        )
+
+
+@pytest.mark.asyncio
+async def test_archive_product_rejects_workspace_outside_scope(service):
+    product = await service.create(
+        CreateProductRequest(workspace_id="workspace-1", name="Core Product", created_by="user-1"),
+        "tenant-1",
+        "user-1",
+        {"workspace-1"},
+    )
+
+    with pytest.raises(ProductAccessError):
+        await service.archive(product.id, ArchiveProductRequest(expected_version=1), "tenant-1", {"workspace-other"})

@@ -19,6 +19,9 @@ class ObjectiveRepository(Protocol):
     async def list_by_workspace(self, tenant_id: str, workspace_id: str) -> list[Objective]:
         ...
 
+    async def list_by_product(self, tenant_id: str, product_id: str) -> list[Objective]:
+        ...
+
     async def replace(self, tenant_id: str, objective: Objective) -> None:
         ...
 
@@ -47,6 +50,13 @@ class MongoObjectiveRepository:
         )
         return [self._from_document(document) async for document in cursor]
 
+    async def list_by_product(self, tenant_id: str, product_id: str) -> list[Objective]:
+        cursor = self._collection.find(
+            {"tenant_id": tenant_id, "product_id": product_id},
+            sort=[("created_at", ASCENDING), ("id", ASCENDING)],
+        )
+        return [self._from_document(document) async for document in cursor]
+
     async def replace(self, tenant_id: str, objective: Objective) -> None:
         await self._collection.replace_one(
             {"tenant_id": tenant_id, "id": objective.id},
@@ -62,6 +72,7 @@ class MongoObjectiveRepository:
             "title": objective.title,
             "description": objective.description,
             "product_id": objective.product_id,
+            "cycle": objective.cycle,
             "key_results": [
                 {
                     "id": result.id,
@@ -112,6 +123,7 @@ class MongoObjectiveRepository:
             key_results=key_results,
             product_id=document.get("product_id"),
             workspace_id=document.get("workspace_id"),
+            cycle=document.get("cycle"),
             created_at=document.get("created_at", datetime.now().astimezone()),
             updated_at=document.get("updated_at", datetime.now().astimezone()),
         )

@@ -24,6 +24,7 @@ class ObjectiveResponse(BaseModel):
     description: str
     key_results: list[KeyResultResponse]
     product_id: str | None = None
+    cycle: str | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
 

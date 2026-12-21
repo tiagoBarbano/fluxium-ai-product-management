@@ -2,7 +2,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.features.readiness.domain.entities import ReadinessDimensionScore, calculate_readiness_confidence
+from app.features.readiness.domain.entities import (
+    DIMENSION_WEIGHTS,
+    ReadinessDimensionScore,
+    calculate_readiness_confidence,
+)
 from app.features.readiness.schemas.requests import CreateReadinessAssessmentRequest
 from app.features.readiness.service import (
     ReadinessAssessmentAccessError,
@@ -95,6 +99,43 @@ async def test_rejeita_workspace_sem_acesso() -> None:
 def test_rejeita_dimensoes_duplicadas_ou_incompletas() -> None:
     with pytest.raises(ValueError, match="exactly once"):
         _request(dimensions=[{"name": "problem", "score": 10, "justification": "Only one."}] * 8)
+
+
+@pytest.mark.asyncio
+async def test_snapshot_imutavel_do_product_model_e_registrado() -> None:
+    repository = FakeRepository()
+
+    assessment = await ReadinessAssessmentService(repository).create(
+        "initiative-1", _request(), "tenant-1", {"workspace-1"}, "user-1"
+    )
+
+    assert assessment.source_context["initiative"]["id"] == "initiative-1"
+    assert assessment.source_context["readiness_dimensions"]["problem"] == 100
+    assert "submitted_context" in assessment.source_context
+
+
+@pytest.mark.asyncio
+async def test_pesos_customizados_recalculam_score() -> None:
+    repository = FakeRepository()
+    weights = {name: 0.0 for name in ("hypothesis", "value", "kpi", "scope", "ux", "technical_discovery")}
+    weights["problem"] = 0.5
+    weights["evidence"] = 0.5
+    service = ReadinessAssessmentService(repository, weights=weights)
+
+    assessment = await service.create("initiative-1", _request(), "tenant-1", {"workspace-1"}, "user-1")
+
+    assert assessment.score == 95.0
+
+
+@pytest.mark.asyncio
+async def test_pesos_customizados_validam_dimensoes_da_entidade() -> None:
+    repository = FakeRepository()
+    weights = dict(DIMENSION_WEIGHTS)
+    weights.pop("scope")
+    service = ReadinessAssessmentService(repository, weights=weights)
+
+    with pytest.raises(ValueError):
+        await service.create("initiative-1", _request(), "tenant-1", {"workspace-1"}, "user-1")
 
 
 def test_confianca_estimada_reduz_com_lacunas_e_perguntas_abertas() -> None:

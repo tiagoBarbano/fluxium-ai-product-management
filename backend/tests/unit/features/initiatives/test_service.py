@@ -3,7 +3,11 @@ from types import SimpleNamespace
 import pytest
 
 from app.features.initiatives.domain.enums import InitiativeStatus
-from app.features.initiatives.schemas.requests import CreateInitiativeRequest, UpdateInitiativeRequest
+from app.features.initiatives.schemas.requests import (
+    CreateInitiativeRequest,
+    TransitionInitiativeStatusRequest,
+    UpdateInitiativeRequest,
+)
 from app.features.initiatives.service import InitiativeConflictError, InitiativeReferenceError, InitiativeService
 
 
@@ -25,6 +29,14 @@ class FakeRepository:
             return False
         self.item = initiative
         return True
+
+
+class FakeReadinessRepository:
+    def __init__(self, assessments=None):
+        self.assessments = assessments or []
+
+    async def list_by_initiative(self, tenant_id, workspace_ids, initiative_id):
+        return list(self.assessments)
 
 
 class FakeOpportunityRepository:
@@ -59,7 +71,7 @@ class FakeObjectiveRepository:
         return SimpleNamespace(id=objective_id, workspace_id=self.workspace_id, product_id=self.product_id)
 
 
-def _service(hypothesis_workspace="workspace-1", objective_workspace="workspace-1", objective_product="product-1"):
+def _service(hypothesis_workspace="workspace-1", objective_workspace="workspace-1", objective_product="product-1", readiness=None):
     repository = FakeRepository()
     return repository, InitiativeService(
         repository,
@@ -68,6 +80,7 @@ def _service(hypothesis_workspace="workspace-1", objective_workspace="workspace-
         FakeProblemRepository(),
         FakeHypothesisRepository(hypothesis_workspace),
         FakeObjectiveRepository(objective_workspace, objective_product),
+        readiness=readiness,
     )
 
 
@@ -159,4 +172,168 @@ async def test_patch_rejeita_versao_obsoleta():
             UpdateInitiativeRequest(expected_version=2, objective="A different objective"),
             "tenant-1",
             {"workspace-1"},
+        )
+
+
+@pytest.mark.asyncio
+async def test_update_nao_aceita_status_no_payload():
+    assert "status" not in UpdateInitiativeRequest.model_fields
+
+
+def test_transicao_invalida_na_entidade():
+    from app.features.initiatives.domain.entities import Initiative
+
+    entity = Initiative.create(
+        workspace_id="workspace-1",
+        product_id="product-1",
+        opportunity_id="opportunity-1",
+        title="T",
+        objective="O",
+        scope="S",
+        created_by="user-1",
+    )
+    assert entity.can_transition_to(InitiativeStatus.DISCOVERY)
+    assert not entity.can_transition_to(InitiativeStatus.READY_FOR_DELIVERY)
+    with pytest.raises(ValueError, match="Invalid Initiative transition"):
+        entity.transition_to(InitiativeStatus.READY_FOR_DELIVERY, expected_version=1)
+
+
+def test_update_entidade_rejeita_status():
+    from app.features.initiatives.domain.entities import Initiative
+
+    entity = Initiative.create(
+        workspace_id="workspace-1",
+        product_id="product-1",
+        opportunity_id="opportunity-1",
+        title="T",
+        objective="O",
+        scope="S",
+        created_by="user-1",
+    )
+    with pytest.raises(ValueError, match="transition endpoint"):
+        entity.update(expected_version=1, status=InitiativeStatus.DISCOVERY)
+
+
+@pytest.mark.asyncio
+async def test_transicao_valida_avanca_status_e_versao():
+    repository, service = _service()
+    await service.create("opportunity-1", _request(), "tenant-1", {"workspace-1"}, "user-1")
+
+    result = await service.transition(
+        repository.item.id,
+        TransitionInitiativeStatusRequest(target_status=InitiativeStatus.DISCOVERY, expected_version=1),
+        "tenant-1",
+        {"workspace-1"},
+        "user-1",
+    )
+
+    assert result.status is InitiativeStatus.DISCOVERY
+    assert result.version == 2
+    assert repository.item is result
+
+
+@pytest.mark.asyncio
+async def test_transicao_rejeita_salto_invalido():
+    repository, service = _service()
+    await service.create("opportunity-1", _request(), "tenant-1", {"workspace-1"}, "user-1")
+
+    with pytest.raises(InitiativeConflictError, match="Invalid Initiative transition"):
+        await service.transition(
+            repository.item.id,
+            TransitionInitiativeStatusRequest(target_status=InitiativeStatus.PRIORITIZED, expected_version=1),
+            "tenant-1",
+            {"workspace-1"},
+            "user-1",
+        )
+
+
+@pytest.mark.asyncio
+async def test_transicao_rejeita_versao_obsoleta():
+    repository, service = _service()
+    await service.create("opportunity-1", _request(), "tenant-1", {"workspace-1"}, "user-1")
+
+    with pytest.raises(InitiativeConflictError, match="Expected Initiative version"):
+        await service.transition(
+            repository.item.id,
+            TransitionInitiativeStatusRequest(target_status=InitiativeStatus.DISCOVERY, expected_version=9),
+            "tenant-1",
+            {"workspace-1"},
+            "user-1",
+        )
+
+
+async def _drive_to_prioritized(repository, service):
+    for target in (InitiativeStatus.DISCOVERY, InitiativeStatus.READY_FOR_PRIORITIZATION, InitiativeStatus.PRIORITIZED):
+        current = repository.item
+        await service.transition(
+            current.id,
+            TransitionInitiativeStatusRequest(target_status=target, expected_version=current.version),
+            "tenant-1",
+            {"workspace-1"},
+            "user-1",
+        )
+
+
+@pytest.mark.asyncio
+async def test_ready_for_delivery_exige_readiness_minimo():
+    repository, service = _service(readiness=FakeReadinessRepository([SimpleNamespace(score=50.0)]))
+    await service.create("opportunity-1", _request(), "tenant-1", {"workspace-1"}, "user-1")
+    await _drive_to_prioritized(repository, service)
+
+    with pytest.raises(InitiativeConflictError, match="readiness score"):
+        await service.transition(
+            repository.item.id,
+            TransitionInitiativeStatusRequest(target_status=InitiativeStatus.READY_FOR_DELIVERY, expected_version=repository.item.version),
+            "tenant-1",
+            {"workspace-1"},
+            "user-1",
+        )
+
+
+@pytest.mark.asyncio
+async def test_ready_for_delivery_sem_assessment_bloqueia():
+    repository, service = _service(readiness=FakeReadinessRepository([]))
+    await service.create("opportunity-1", _request(), "tenant-1", {"workspace-1"}, "user-1")
+    await _drive_to_prioritized(repository, service)
+
+    with pytest.raises(InitiativeConflictError):
+        await service.transition(
+            repository.item.id,
+            TransitionInitiativeStatusRequest(target_status=InitiativeStatus.READY_FOR_DELIVERY, expected_version=repository.item.version),
+            "tenant-1",
+            {"workspace-1"},
+            "user-1",
+        )
+
+
+@pytest.mark.asyncio
+async def test_ready_for_delivery_com_readiness_suficiente():
+    repository, service = _service(readiness=FakeReadinessRepository([SimpleNamespace(score=85.0)]))
+    await service.create("opportunity-1", _request(), "tenant-1", {"workspace-1"}, "user-1")
+    await _drive_to_prioritized(repository, service)
+
+    result = await service.transition(
+        repository.item.id,
+        TransitionInitiativeStatusRequest(target_status=InitiativeStatus.READY_FOR_DELIVERY, expected_version=repository.item.version),
+        "tenant-1",
+        {"workspace-1"},
+        "user-1",
+    )
+
+    assert result.status is InitiativeStatus.READY_FOR_DELIVERY
+
+
+@pytest.mark.asyncio
+async def test_ready_for_delivery_sem_repositorio_readiness_bloqueia():
+    repository, service = _service()
+    await service.create("opportunity-1", _request(), "tenant-1", {"workspace-1"}, "user-1")
+    await _drive_to_prioritized(repository, service)
+
+    with pytest.raises(InitiativeConflictError, match="not available"):
+        await service.transition(
+            repository.item.id,
+            TransitionInitiativeStatusRequest(target_status=InitiativeStatus.READY_FOR_DELIVERY, expected_version=repository.item.version),
+            "tenant-1",
+            {"workspace-1"},
+            "user-1",
         )

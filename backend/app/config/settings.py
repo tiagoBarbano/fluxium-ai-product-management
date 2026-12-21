@@ -1,7 +1,9 @@
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.features.readiness.domain.entities import DIMENSION_WEIGHTS
 
 
 class Settings(BaseSettings):
@@ -30,6 +32,27 @@ class Settings(BaseSettings):
     identity_jwt_audience: str = ""
     identity_access_token_ttl_seconds: int = Field(default=7200, ge=60)
     identity_refresh_token_ttl_seconds: int = Field(default=0, ge=0)
+    readiness_min_score: float = Field(default=70.0, ge=0, le=100)
+    readiness_dimension_weights: dict[str, float] | None = None
+
+    @model_validator(mode="after")
+    def validate_readiness_dimension_weights(self) -> "Settings":
+        if self.readiness_dimension_weights is None:
+            return self
+        if set(self.readiness_dimension_weights) != set(DIMENSION_WEIGHTS):
+            raise ValueError(
+                "readiness_dimension_weights must define exactly the dimensions: "
+                + ", ".join(sorted(DIMENSION_WEIGHTS))
+            )
+        if any(not 0 < weight <= 1 for weight in self.readiness_dimension_weights.values()):
+            raise ValueError("readiness_dimension_weights values must be in (0, 1]")
+        if abs(sum(self.readiness_dimension_weights.values()) - 1.0) > 1e-6:
+            raise ValueError("readiness_dimension_weights must sum to 1")
+        return self
+
+    @property
+    def effective_readiness_dimension_weights(self) -> dict[str, float]:
+        return dict(self.readiness_dimension_weights or DIMENSION_WEIGHTS)
 
 
 @lru_cache(maxsize=1)

@@ -57,6 +57,7 @@ class Objective:
     key_results: list[KeyResult]
     product_id: str | None = None
     workspace_id: str | None = None
+    cycle: str | None = None
     id: str = field(default_factory=lambda: str(uuid4()))
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
@@ -69,6 +70,8 @@ class Objective:
         if any(not isinstance(key_result, KeyResult) for key_result in self.key_results):
             raise ValueError("key_results must contain KeyResult entities")
         self.key_results = list(self.key_results)
+        if self.cycle is not None:
+            self.cycle = _required_text(self.cycle, "cycle")
 
     def add_key_result(self, key_result: KeyResult) -> None:
         if not isinstance(key_result, KeyResult):
