@@ -226,8 +226,8 @@ assessments e auditoria (decisão confirmada nas fontes).
 
 Somente `ADMIN` e `PRODUCT_MANAGER` podem aprovar propostas geradas pela IA.
 `VIEWER` é somente leitura; `CONTRIBUTOR` cria e complementa dados permitidos
-no Discovery. A matriz definitiva por campo e transição permanece como ponto de
-validação (ver Questões em Aberto).
+no Discovery. Product Manager pode apenas arquivar dados (sem exclusão física,
+seção 18.1); 1 ciclo de OKR ativo por Product (seção 18.1).
 
 ## 13. Integrações
 
@@ -278,8 +278,9 @@ validação (ver Questões em Aberto).
 - Equipes piloto passam a registrar oportunidade, concluir Discovery, gerar
   Initiative estruturada, identificar lacunas e recuperar histórico de
   alterações e avaliações.
-- Metas quantitativas de adoção, tempo de conclusão e qualidade da avaliação
-  ainda precisam ser definidas com o Product Owner.
+- Metas iniciais do piloto (a validar no ciclo): 1 equipe piloto ativa, ≥ 5
+  oportunidades registradas e ≥ 3 Discovery concluídas (decisão de
+  2026-12-21, seção 18.1).
 
 ## 16. Alternativas de Produto e Decisões
 
@@ -303,16 +304,34 @@ módulo financeiro completo.
 
 | Questão | Responsável | Status |
 |---------|-------------|--------|
-| Qual score mínimo permite avançar para `READY_FOR_DELIVERY`? | Product Owner | `aberta` |
-| Os pesos de Product Readiness são definitivos? | Product Owner | `aberta` |
-| UX e Technical Discovery serão avaliados no MVP sem módulos dedicados? | Product Owner | `aberta` |
-| Versionamento por entidade, por agregado ou por snapshot do Product Model? | Product Owner / Engenharia | `aberta` |
-| Product Manager pode excluir dados ou somente arquivá-los? | Product Owner | `aberta` |
-| Qual meta de ativação e sucesso deve ser usada no piloto? | Product Owner | `aberta` |
-| Qual é o contrato de claims e escopos do provedor de identidade? | Engenharia | `aberta` |
-| Quantos ciclos formais de OKR podem estar ativos por Product em versão futura? | Product Owner | `aberta` |
-| Reconciliar a numeração legada de `traceability.md` (REQ-MVP-003..014 com semânticas distintas) com os IDs estáveis desta specification | Engenharia | `aberta` |
-| Aprovacao humana desta specification consolidada a partir das fontes v0.1 | Product Owner | `aberta` |
+| Reconciliar a numeração legada de `traceability.md` (REQ-MVP-003..014 com semânticas distintas) com os IDs estáveis desta specification | Engenharia | `aberta` (etapa `traceability` do run) |
+
+### 18.1 Decisões confirmadas (2026-12-21, clarificação conduzida na conversa)
+
+Decisões registradas com confirmação humana explícita do aprovador `tiagoBarbano`:
+
+1. **Score mínimo de Readiness:** Initiative avança para `READY_FOR_DELIVERY`
+   com Product Readiness ≥ 70 (valor inicial, ajustável via configuração).
+2. **Pesos de Readiness:** provisórios e **parametrizáveis** — os pesos ficam em
+   configuração; alterá-los não exige mudança de código.
+3. **UX e Technical Discovery:** avaliados no MVP **apenas como dimensões e
+   perguntas** dentro do Readiness, sem módulos dedicados.
+4. **Versionamento:** **snapshot do Product Model** — cada assessment referencia
+   um snapshot imutável do contexto avaliado (RN-004), garantindo reprodução.
+5. **Exclusão de dados:** Product Manager pode **somente arquivar** (soft
+   delete/arquivo); não há exclusão física, consistente com a retenção de cinco
+   anos e a auditoria.
+6. **Contrato de identidade:** congelar na implementação o **contrato de claims
+   já adotado no código do backend** (roles e `workspace_ids`, com
+   `FLUXIUM_DEFAULT_WORKSPACE_ID` como fallback); documentar o contrato na
+   etapa de implementation plan.
+7. **Metas do piloto (inicial, a validar):** 1 equipe piloto ativa, ≥ 5
+   oportunidades registradas e ≥ 3 Discovery concluídas no ciclo do piloto.
+8. **Ciclos de OKR:** **1 ciclo ativo por Product** no MVP; múltiplos
+   Objectives permitidos dentro do ciclo ativo.
+9. **Aprovação desta specification:** registrada no run `mvp`
+   (`docs/plan/sdd-runs/mvp.json`), gate `specification` aprovado em
+   2026-12-21 por `tiagoBarbano`.
 
 ## 19. Rastreabilidade
 
@@ -329,3 +348,4 @@ módulo financeiro completo.
 | Data | Alteração | Autor |
 |------|-----------|-------|
 | 2026-12-21 | Consolidação do rascunho a partir das fontes v0.1 em `sources/` (reorganização SDD para o novo padrão) | agente-sdd |
+| 2026-12-21 | Clarificação: questões em aberto resolvidas e registradas na seção 18.1 (confirmação humana do aprovador `tiagoBarbano` na conversa) | agente-sdd |
