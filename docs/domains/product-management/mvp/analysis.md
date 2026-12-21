@@ -1,8 +1,9 @@
 # Analise do MVP - Fluxium AI Product Management
 
-**Versao:** 0.1  
-**Data:** 2026-09-18  
-**Status:** Em validacao  
+**Versao:** 0.2  
+**Data:** 2026-12-21  
+**Status:** Em revisao (run SDD `mvp`)  
+**Specification aprovada:** `specification.md` (gate aprovado em 2026-12-21, run `docs/plan/sdd-runs/mvp.json`)  
 **Base funcional:** `sources/AI_Product_Management_Platform_MVP_PRD_v0.1.md`  
 **Base de UX:** `sources/AI_Product_Management_Platform_MVP_UX_v0.1.md`  
 **Wireframes:** `sources/AI_Product_Management_Platform_MVP_Wireframes_v0.1.md`
@@ -447,6 +448,14 @@ faz parte deste MVP.
 
 ## 12. Ambiguidades e decisoes pendentes
 
+> A lista canonica de questoes em aberto vive na secao 18 da
+> `specification.md` aprovada (run `mvp`). Os itens abaixo sao a visao
+> historica desta analise e foram consolidados la, incluindo: score minimo e
+> pesos do Readiness, avaliacao de UX/Technical Discovery no MVP, estrategia de
+> versionamento (entidade/agregado/snapshot), politica de exclusao vs
+> arquivamento, metas do piloto, contrato de claims do Identity, ciclos de OKR
+> por Product e reconciliacao da numeração legada de `traceability.md`.
+
 1. Um Product pode possuir varios ciclos de OKR ativos simultaneamente?
 2. Quais metas quantitativas validarao o piloto?
 
@@ -516,3 +525,54 @@ modulo independente de Delivery ou um planejador financeiro no MVP.
 Proxima etapa do SDD: criar `implementation-plan.md` somente depois
 da validacao das ambiguidades criticas, ou registrar explicitamente as escolhas
 provisorias no plano tecnico.
+
+## 15. Revisao contra a specification aprovada (2026-12-21)
+
+Revisao da analise v0.1 contra a `specification.md` consolidada e aprovada no
+run `mvp`. Achados:
+
+### 15.1 Consistencias confirmadas
+
+- Os IDs `REQ-MVP-001` a `REQ-MVP-012` da secao 13 desta analise usam a mesma
+  semantica do PRD v0.1 e da specification consolidada (001 isolamento,
+  002 Product, 003 Opportunity, 004 Discovery, 005 BP/Evidence/Hypothesis,
+  006 Initiative, 007 Readiness, 008 aprovacao humana, 009 auditoria,
+  010 operacao sem IA, 011 OKR, 012 Business Plan 5W2H).
+- As regras de negocio da secao 6 cobrem e detalham as `RN-001` a `RN-007` da
+  specification, sem conflito.
+- Os requisitos nao funcionais da secao 5 cobrem `NFR-MVP-001` a `NFR-MVP-010`
+  (isolamento, auditoria, P95 500 ms, timeout de IA, segredos fora do
+  frontend, statelessness, CorrelationId/TraceId, troca de provider, UTC e
+  testes), com acrescimos legitimos de UX/acessibilidade e observabilidade.
+- Os fluxos principal (secao 7) e alternativos (secao 8) estao alinhados com
+  as secoes 9.1/9.2 da specification, incluindo os fluxos de informacao
+  insuficiente, proposta rejeitada, conflito de versao, falha de provider e
+  falha de persistencia.
+- As decisoes confirmadas (secoes 12.1 a 12.3) correspondem as decisoes
+  registradas nas secoes 13 e 17 da specification (Identity, Ollama local,
+  Redis, retencao de cinco anos, operacao local).
+
+### 15.2 Divergencias e pendencias registradas
+
+- **Numeracao da traceability:** `traceability.md` (matriz herdada) usa
+  `REQ-MVP-003` a `REQ-MVP-014` com semanticas diferentes da specification
+  (ex.: 003 = OKR, 005 = IA assistiva, 013 = Initiative/Business Plan). A
+  reconciliacao REQ-MVP (specification) -> linha de matriz -> testes pertence
+  a etapa `traceability` do run e esta registrada na secao 18 da
+  specification. Nenhuma implementacao deve usar a numeracao legada como
+  referencia canonica.
+- **Questoes em aberto:** a lista canonica e a secao 18 da specification; as
+  decisoes pendentes desta analise (secao 12) devem ser resolvidas antes ou
+  durante o `planValidation`, com escolhas provisoias registradas
+  explicitamente no plano tecnico.
+- **Estado da implementacao:** os blocos "incremento implementado" descrevem o
+  estado atual do codigo (Discovery manual, artefatos estruturados,
+  assessments imutaveis, worker Redis). A conformidade codigo <-> specification
+  sera verificada na etapa `traceability` com marcadores `SDD:`.
+
+### 15.3 Conclusao da revisao
+
+A analise v0.2 esta consistente com a specification aprovada e propria para
+avançar para o `implementationPlan`. As questoes em aberto nao bloqueiam o
+planejamento tecnico desde que as escolhas provisoias sejam registradas no
+plano, conforme a secao 14.
