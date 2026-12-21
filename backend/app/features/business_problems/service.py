@@ -51,6 +51,15 @@ class BusinessProblemService:
             raise BusinessProblemNotFoundError("Business Problem not found")
         return problem
 
+    async def list(self, opportunity_id: str, tenant_id: str, workspace_ids: set[str]) -> list[BusinessProblem]:
+        opportunity = await self._opportunities.find_by_id(tenant_id, opportunity_id)
+        self._check_opportunity(opportunity, workspace_ids)
+        return await self._repository.list_by_opportunity(
+            tenant_id,
+            opportunity.workspace_id or "",
+            opportunity_id,
+        )
+
     async def update(
         self,
         problem_id: str,

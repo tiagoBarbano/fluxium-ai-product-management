@@ -48,6 +48,11 @@ class DiscoveryService:
         session = await self._get_session(session_id, tenant_id, workspace_ids)
         return session, await self._repository.list_messages(tenant_id, session.id)
 
+    async def list_sessions(self, opportunity_id: str, tenant_id: str, workspace_ids: set[str]) -> list[DiscoverySession]:
+        opportunity = await self._opportunities.find_by_id(tenant_id, opportunity_id)
+        self._check_opportunity(opportunity, workspace_ids)
+        return await self._repository.list_by_opportunity(tenant_id, opportunity.workspace_id or "", opportunity_id)
+
     async def add_message(self, session_id: str, request: CreateDiscoveryMessageRequest, tenant_id: str, subject: str, workspace_ids: set[str]) -> DiscoveryMessage:
         session = await self._get_session(session_id, tenant_id, workspace_ids)
         if session.status is not DiscoverySessionStatus.ACTIVE:

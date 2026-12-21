@@ -19,6 +19,13 @@ class BusinessProblemRepository(Protocol):
         problem_id: str,
     ) -> BusinessProblem | None: ...
 
+    async def list_by_opportunity(
+        self,
+        tenant_id: str,
+        workspace_id: str,
+        opportunity_id: str,
+    ) -> list[BusinessProblem]: ...
+
     async def replace(
         self,
         tenant_id: str,
@@ -55,6 +62,18 @@ class MongoBusinessProblemRepository:
             {"tenant_id": tenant_id, "workspace_id": {"$in": list(workspace_ids)}, "id": problem_id}
         )
         return self._from_document(document) if document else None
+
+    async def list_by_opportunity(
+        self,
+        tenant_id: str,
+        workspace_id: str,
+        opportunity_id: str,
+    ) -> list[BusinessProblem]:
+        cursor = self._collection.find(
+            {"tenant_id": tenant_id, "workspace_id": workspace_id, "opportunity_id": opportunity_id},
+            sort=[("created_at", ASCENDING), ("id", ASCENDING)],
+        )
+        return [self._from_document(document) async for document in cursor]
 
     async def replace(self, tenant_id: str, problem: BusinessProblem, expected_version: int) -> bool:
         result = await self._collection.replace_one(

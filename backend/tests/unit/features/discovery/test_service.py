@@ -4,7 +4,12 @@ import pytest
 from pymongo.errors import DuplicateKeyError
 
 from app.features.discovery.schemas.requests import CreateDiscoveryMessageRequest, UpdateDiscoveryContextRequest
-from app.features.discovery.service import DiscoveryConflictError, DiscoveryService
+from app.features.discovery.service import (
+    DiscoveryAccessError,
+    DiscoveryConflictError,
+    DiscoveryNotFoundError,
+    DiscoveryService,
+)
 from app.features.opportunities.domain.entities import Opportunity
 from app.features.opportunities.domain.enums import OpportunityStatus
 
@@ -31,6 +36,11 @@ class FakeDiscoveryRepository:
     async def find_session(self, tenant_id: str, session_id: str): return deepcopy(self.sessions.get(session_id))
     async def find_active_for_opportunity(self, tenant_id: str, opportunity_id: str):
         return next((session for session in self.sessions.values() if session.opportunity_id == opportunity_id and session.status.value in {"ACTIVE", "PAUSED"}), None)
+    async def list_by_opportunity(self, tenant_id: str, workspace_id: str, opportunity_id: str):
+        return [
+            session for session in sorted(self.sessions.values(), key=lambda item: item.created_at, reverse=True)
+            if session.opportunity_id == opportunity_id and session.workspace_id == workspace_id
+        ]
     async def replace_session(self, tenant_id: str, session, expected_version: int) -> bool:
         current = self.sessions.get(session.id)
         if current is None or current.version != expected_version:
@@ -110,3 +120,35 @@ async def test_message_sequence_retries_after_duplicate_key(service) -> None:
     )
 
     assert message.sequence == 2
+
+
+@pytest.mark.asyncio
+async def test_list_sessions_returns_sessions_for_opportunity_scoped_to_workspace(service) -> None:
+    discovery_service, opportunity_repository, _ = service
+    first = await discovery_service.start("opp-1", "tenant-1", "user-1", {"ws-1"})
+    await discovery_service.complete(first.id, "tenant-1", {"ws-1"})
+    opportunity_repository.opportunity.status = OpportunityStatus.NEW
+    second = await discovery_service.start("opp-1", "tenant-1", "user-1", {"ws-1"})
+
+    sessions = await discovery_service.list_sessions("opp-1", "tenant-1", {"ws-1"})
+
+    assert {session.id for session in sessions} == {first.id, second.id}
+    statuses = {session.id: session.status.value for session in sessions}
+    assert statuses[first.id] == "COMPLETED"
+    assert statuses[second.id] == "ACTIVE"
+
+
+@pytest.mark.asyncio
+async def test_list_sessions_rejects_unknown_opportunity(service) -> None:
+    discovery_service, _, _ = service
+
+    with pytest.raises(DiscoveryNotFoundError):
+        await discovery_service.list_sessions("missing", "tenant-1", {"ws-1"})
+
+
+@pytest.mark.asyncio
+async def test_list_sessions_rejects_workspace_outside_principal(service) -> None:
+    discovery_service, _, _ = service
+
+    with pytest.raises(DiscoveryAccessError):
+        await discovery_service.list_sessions("opp-1", "tenant-1", {"ws-other"})

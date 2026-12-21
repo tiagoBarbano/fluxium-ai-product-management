@@ -1,3 +1,4 @@
+# SDD: REQ-MVP-005
 from fastapi import APIRouter, Depends, HTTPException, Path, status
 
 from ...database.mongo import get_database
@@ -49,6 +50,21 @@ async def create_business_problem(
             principal.workspace_ids,
         )
         return BusinessProblemResponse.from_entity(problem)
+    except BusinessProblemOpportunityNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except BusinessProblemAccessError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@router.get("/opportunities/{opportunity_id}/business-problems", response_model=list[BusinessProblemResponse])
+async def list_business_problems(
+    opportunity_id: str = Path(min_length=1, max_length=100),
+    principal: IdentityClaims = Depends(read_roles),
+    service: BusinessProblemService = Depends(get_business_problem_service),
+) -> list[BusinessProblemResponse]:
+    try:
+        problems = await service.list(opportunity_id, principal.tenant_id, principal.workspace_ids)
+        return [BusinessProblemResponse.from_entity(problem) for problem in problems]
     except BusinessProblemOpportunityNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except BusinessProblemAccessError as exc:

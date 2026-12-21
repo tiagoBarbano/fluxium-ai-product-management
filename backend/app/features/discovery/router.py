@@ -1,3 +1,4 @@
+# SDD: REQ-MVP-004
 from fastapi import APIRouter, Depends, HTTPException, Path, status
 
 from ...database.mongo import get_database
@@ -12,6 +13,7 @@ from .service import DiscoveryAccessError, DiscoveryConflictError, DiscoveryNotF
 
 router = APIRouter(tags=["discovery"])
 roles = require_roles(UserRole.ADMIN, UserRole.PRODUCT_MANAGER, UserRole.CONTRIBUTOR)
+read_roles = require_roles(UserRole.ADMIN, UserRole.PRODUCT_MANAGER, UserRole.CONTRIBUTOR, UserRole.VIEWER)
 
 
 def get_discovery_service() -> DiscoveryService:
@@ -34,6 +36,15 @@ async def start_discovery(opportunity_id: str = Path(min_length=1, max_length=10
         session = await service.start(opportunity_id, principal.tenant_id, principal.subject, principal.workspace_ids)
         return DiscoverySessionResponse.model_validate(session)
     except (DiscoveryNotFoundError, DiscoveryAccessError, DiscoveryConflictError) as exc:
+        raise _error(exc) from exc
+
+
+@router.get("/opportunities/{opportunity_id}/discovery-sessions", response_model=list[DiscoverySessionResponse])
+async def list_discovery_sessions(opportunity_id: str = Path(min_length=1, max_length=100), principal: IdentityClaims = Depends(read_roles), service: DiscoveryService = Depends(get_discovery_service)) -> list[DiscoverySessionResponse]:
+    try:
+        sessions = await service.list_sessions(opportunity_id, principal.tenant_id, principal.workspace_ids)
+        return [DiscoverySessionResponse.model_validate(session) for session in sessions]
+    except (DiscoveryNotFoundError, DiscoveryAccessError) as exc:
         raise _error(exc) from exc
 
 

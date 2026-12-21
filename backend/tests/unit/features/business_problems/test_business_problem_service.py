@@ -35,6 +35,18 @@ class FakeBusinessProblemRepository:
         problem = self.problems.get((tenant_id, problem_id))
         return problem if problem and problem.workspace_id in workspace_ids else None
 
+    async def list_by_opportunity(
+        self,
+        tenant_id: str,
+        workspace_id: str,
+        opportunity_id: str,
+    ) -> list[BusinessProblem]:
+        return [
+            problem
+            for problem in self.problems.values()
+            if problem.workspace_id == workspace_id and problem.opportunity_id == opportunity_id
+        ]
+
     async def replace(self, tenant_id: str, problem: BusinessProblem, expected_version: int) -> bool:
         current = self.problems.get((tenant_id, problem.id))
         if current is None or problem.version != expected_version + 1:
@@ -136,3 +148,50 @@ async def test_deve_atualizar_com_versionamento_otimista() -> None:
 
     assert updated.status is BusinessProblemStatus.VALIDATED
     assert updated.version == 2
+
+
+@pytest.mark.asyncio
+async def test_deve_listar_problemas_da_opportunity() -> None:
+    service, _ = make_service()
+    first = await service.create(
+        "opportunity-1",
+        CreateBusinessProblemRequest(
+            description="First problem",
+            audience="Audience",
+            reported_impact="Impact",
+        ),
+        "tenant-1",
+        "user-1",
+        {"workspace-1"},
+    )
+    second = await service.create(
+        "opportunity-1",
+        CreateBusinessProblemRequest(
+            description="Second problem",
+            audience="Audience",
+            reported_impact="Impact",
+        ),
+        "tenant-1",
+        "user-1",
+        {"workspace-1"},
+    )
+
+    problems = await service.list("opportunity-1", "tenant-1", {"workspace-1"})
+
+    assert {problem.id for problem in problems} == {first.id, second.id}
+
+
+@pytest.mark.asyncio
+async def test_deve_rejeitar_listagem_para_opportunity_inexistente() -> None:
+    service, _ = make_service()
+
+    with pytest.raises(BusinessProblemOpportunityNotFoundError):
+        await service.list("missing", "tenant-1", {"workspace-1"})
+
+
+@pytest.mark.asyncio
+async def test_deve_rejeitar_listagem_fora_do_workspace_autorizado() -> None:
+    service, _ = make_service()
+
+    with pytest.raises(BusinessProblemAccessError):
+        await service.list("opportunity-1", "tenant-1", {"workspace-other"})
