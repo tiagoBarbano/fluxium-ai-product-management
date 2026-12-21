@@ -1049,3 +1049,73 @@ Revisao do plano herdado (v0.1) contra a `specification.md` aprovada no run
 
 O plano v0.2 esta alinhado com a specification aprovada e com as decisoes da
 clarificacao. Proxima etapa do run: `planValidation`.
+
+## 18. Validacao do plano (planValidation, 2026-12-21)
+
+Comparacao formal do plano v0.2 com a `specification.md` aprovada e com o mapa
+de impactos da `analysis.md` v0.2, conforme a Etapa 3 do lifecycle.
+
+### 18.1 Cobertura de requisitos
+
+| Requisito | Cobertura no plano | Evidencia |
+|---|---|---|
+| REQ-MVP-001 (isolamento workspace) | Sim | secoes 4.1, 8.3, 12.4; matriz 13.1 |
+| REQ-MVP-002 (Product) | Sim | secoes 4.2, 6.1, 13.1 |
+| REQ-MVP-003 (Opportunity) | Sim | secoes 4.4, 6.3, 13.1 |
+| REQ-MVP-004 (Discovery) | Sim | secoes 4.4, 6.3, UX-05, 13.1 |
+| REQ-MVP-005 (Problem/Evidence/Hypothesis) | Sim | secoes 4.5, 6.4, 13.1 |
+| REQ-MVP-006 (Initiative) | Sim | secoes 4.6, 6.5, UX-06, 13.1 |
+| REQ-MVP-007 (Readiness explicavel) | Sim | secoes 4.7, 6.6, 10.2, 13.1; decisoes 18.1.1-18.1.3 incorporadas |
+| REQ-MVP-008 (aprovacao humana) | Sim | secoes 4.8, 6.6, 12.4; RN-001 garantida |
+| REQ-MVP-009 (versionamento/auditoria) | Sim | secoes 4.7 (snapshot, decisao 18.1.4), 6.7, 13.1 |
+| REQ-MVP-010 (operacao sem IA) | Sim | secoes 4.4 (modo manual), 6.3, 12.4 |
+| REQ-MVP-011 (OKR) | Sim | secoes 1.1, 4.3, 6.2; decisao 18.1.8 (1 ciclo ativo) incorporada |
+| REQ-MVP-012 (Business Plan 5W2H) | Sim | secoes 4.6, 6.5, 7.3 |
+| NFR-MVP-001..010 | Sim | 4.1 (isolamento), 6.7 (auditoria), 10.2 (timeout/jobs), 7.3 (segredos), 10.3 (correlation/trace/UTC), 10.1 (porta de provider) |
+
+Todos os 12 requisitos funcionais, 10 nao funcionais e 7 regras de negocio
+(RN-001..007, conferidas na revisao 17.1) estao cobertos.
+
+### 18.2 Escopo extra
+
+Nenhuma funcionalidade extra sera implementada:
+
+- O "ciclo administrativo de identidade" (secao 15, OIDC/refresh/JWKS) descreve
+  a infraestrutura **ja existente** no backend, nao escopo novo; a decisao
+  18.1.6 manda congelar o contrato a partir do codigo, sem extensa-lo.
+- Itens fora do escopo da specification (Delivery, Product Graph, integracoes
+  Jira/GitHub, Experiments, release/orcamento) nao aparecem como trabalho no
+  plano; a secao 1 explicita essa exclusao.
+- Metas do piloto (18.1.7) sao criterios de sucesso do piloto, sem trabalho de
+  implementacao associado.
+
+### 18.3 Regras de negocio omitidas
+
+- RN-001..006 mapeadas no plano: RN-001/002 (4.8, 7.3), RN-003 (10.1), RN-004
+  (4.7, 8.2), RN-005 (4.7, 12.1), RN-006 (1.1, 4.3, 7.3).
+- RN-007 (conversao de Opportunity em Initiative nao apaga o historico) tem
+  cobertura **indireta** (secao 4.4 controla transições de Opportunity, mas o
+  plano nao explicita a preservalo). Registrado como ponto de atencao para a
+  implementacao e para os testes da etapa `traceability`; nao e lacuna
+  critica, pois a specification aprovada e a fonte canonica da regra.
+
+### 18.4 Alternativas e trade-offs
+
+Registrados no plano: Business Plan embutido vs collection propria (4.6),
+KeyResult documento proprio vs subdocumento (8.2), Readiness sincrono vs
+assincrono (2.2.5), Redis vs RabbitMQ atras de porta (10.2). Trade-offs
+relevantes considerados; nenhuma alternativa critica omitida.
+
+### 18.5 Riscos, limites e lacunas
+
+- Riscos tecnicos e funcionais registrados na specification (secao 17) e
+  refletidos nos testes obrigatorios do plano (secao 12.4).
+- Lacunas remanescentes com responsavel explicito:
+  - visao expandida do Business Plan na Detail — Product Owner (nao
+    bloqueante; UI inicia no Canvas);
+  - reconciliacao da numeracao legada de `traceability.md` — Engenharia,
+    etapa `traceability`;
+  - documentacao final do contrato de claims extraida do codigo — Engenharia,
+    etapa `implementation`.
+
+Nenhuma lacuna critica impede a implementacao dos contratos aprovados.
