@@ -1,3 +1,4 @@
+# SDD: REQ-MVP-007, REQ-MVP-009, RN-003, RN-004, RN-005
 import dataclasses
 from collections.abc import Mapping
 from typing import Any

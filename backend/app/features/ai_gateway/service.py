@@ -1,3 +1,4 @@
+# SDD: RN-002, RN-003, NFR-MVP-004, NFR-MVP-008
 from .domain.entities import AIGenerationCommand
 from .errors import AIProviderError
 from .protocols import AIProvider

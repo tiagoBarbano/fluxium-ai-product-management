@@ -1,3 +1,4 @@
+# SDD: REQ-MVP-008, RN-001, RN-003
 from copy import deepcopy
 from collections.abc import Collection
 

@@ -1,3 +1,4 @@
+# SDD: REQ-MVP-006
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import ClassVar

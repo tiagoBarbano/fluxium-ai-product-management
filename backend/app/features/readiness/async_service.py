@@ -1,3 +1,4 @@
+# SDD: REQ-MVP-007, REQ-MVP-009, RN-003, NFR-MVP-004
 from ..ai_gateway.schemas.requests import AIGenerationRequest
 from ..ai_gateway.service import AIGatewayService
 from ...shared.jobs import AsyncJobStore, JobService, JobState

@@ -1,3 +1,4 @@
+# SDD: REQ-MVP-004, REQ-MVP-010
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from uuid import uuid4

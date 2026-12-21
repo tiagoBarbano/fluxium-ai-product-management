@@ -1,3 +1,4 @@
+# SDD: REQ-MVP-003, RN-007
 from __future__ import annotations
 
 from uuid import uuid4

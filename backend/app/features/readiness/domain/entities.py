@@ -1,3 +1,4 @@
+# SDD: REQ-MVP-007, RN-005
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime

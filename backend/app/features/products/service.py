@@ -1,3 +1,4 @@
+# SDD: REQ-MVP-002
 from .domain.entities import Product, ProductVersionConflict
 from .repository import ProductRepository
 from .schemas.requests import (

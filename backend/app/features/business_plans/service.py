@@ -1,3 +1,4 @@
+# SDD: REQ-MVP-012
 from .domain.entities import BusinessPlan, BusinessPlanVersionConflict
 from .repository import BusinessPlanRepository
 from .schemas.requests import UpdateBusinessPlanRequest
