@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "workflow": "full",
+  "runId": "mvp",
+  "title": "Fluxium AI Product Management MVP",
+  "project": "fluxium-ai-product-management",
+  "createdAt": "2026-12-21T21:00:45Z",
+  "updatedAt": "2026-12-21T21:00:46Z",
+  "artifacts": {
+    "specification": "docs/domains/product-management/mvp/specification.md",
+    "analysis": "docs/domains/product-management/mvp/analysis.md",
+    "implementationPlan": "docs/domains/product-management/mvp/implementation-plan.md",
+    "traceability": "docs/domains/product-management/mvp/traceability.md"
+  },
+  "stages": {
+    "specification": {
+      "status": "awaiting_approval",
+      "updatedAt": "2026-12-21T21:00:46Z",
+      "evidence": [
+        "etapa 'specification' submetida a aprovacao humana via sdd/scripts/control.py request"
+      ]
+    },
+    "analysis": {
+      "status": "not_started"
+    },
+    "implementationPlan": {
+      "status": "not_started"
+    },
+    "planValidation": {
+      "status": "not_started"
+    },
+    "implementation": {
+      "status": "not_started"
+    },
+    "testing": {
+      "status": "not_started"
+    },
+    "traceability": {
+      "status": "not_started"
+    },
+    "codeReview": {
+      "status": "not_started"
+    },
+    "deployment": {
+      "status": "not_started"
+    }
+  },
+  "history": [
+    {
+      "at": "2026-12-21T21:00:45Z",
+      "stage": "specification",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "run criado via sdd/scripts/control.py new 'mvp'"
+      ]
+    },
+    {
+      "at": "2026-12-21T21:00:46Z",
+      "stage": "specification",
+      "from": "in_progress",
+      "to": "awaiting_approval",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'specification' submetida a aprovacao humana via sdd/scripts/control.py request"
+      ]
+    }
+  ]
+}

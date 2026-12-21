@@ -5,7 +5,7 @@
 Contributions that improve Fluxium are welcome. The project is developed in the open, and pull requests are the preferred way to propose changes to this upstream repository.
 
 1. For a substantial change, open an issue first to discuss the problem and proposed scope.
-2. Create a focused branch and follow the project's [Specification Driven Development process](docs/ai/specification-driven-development.md) for product features.
+2. Create a focused branch and follow the project's [Specification Driven Development process](sdd/core/lifecycle.md) for product features.
 3. Add or update tests and documentation relevant to the change.
 4. Open a pull request against the upstream repository. Describe the motivation, behavior change, tests run, documentation updates, and any known limitations.
 5. Address review feedback. Maintainers decide whether and when a contribution is merged; submitting a pull request does not guarantee acceptance.
@@ -19,7 +19,7 @@ The license does not require fork maintainers to submit changes to this upstream
 Contribuições que melhorem o Fluxium são bem-vindas. O projeto é desenvolvido de forma aberta, e pull requests são o caminho preferencial para propor alterações a este repositório principal.
 
 1. Para mudanças substanciais, abra uma issue primeiro para discutir o problema e o escopo proposto.
-2. Crie uma branch focada e siga o [processo Specification Driven Development](docs/ai/specification-driven-development.md) para funcionalidades de produto.
+2. Crie uma branch focada e siga o [processo Specification Driven Development](sdd/core/lifecycle.md) para funcionalidades de produto.
 3. Adicione ou atualize os testes e a documentação relevantes para a mudança.
 4. Abra um pull request direcionado ao repositório principal. Descreva a motivação, a mudança de comportamento, os testes executados, as atualizações de documentação e limitações conhecidas.
 5. Responda aos comentários da revisão. Os mantenedores decidem se e quando uma contribuição será integrada; enviar um pull request não garante aceitação.

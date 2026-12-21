@@ -37,7 +37,7 @@ The backend is organized around these domains:
 - Initiatives, OKRs, and Business Plans;
 - Product Readiness, AI proposals, and audit history.
 
-The specification calls for adaptive Discovery questions, explainable suggestions, and human approval before structured changes. **In the current implementation, Discovery sessions are manual**: the Discovery service persists messages and context but does not call an AI agent. The AI Gateway is used by the asynchronous Product Readiness flow with Ollama. See the [MVP PRD](docs/specifications/AI_Product_Management_Platform_MVP_PRD_v0.1.md) for scope and limitations.
+The specification calls for adaptive Discovery questions, explainable suggestions, and human approval before structured changes. **In the current implementation, Discovery sessions are manual**: the Discovery service persists messages and context but does not call an AI agent. The AI Gateway is used by the asynchronous Product Readiness flow with Ollama. See the [MVP specification](docs/domains/product-management/mvp/specification.md) and the [original PRD](docs/domains/product-management/mvp/sources/AI_Product_Management_Platform_MVP_PRD_v0.1.md) for scope and limitations.
 
 ## Architecture
 
@@ -79,10 +79,11 @@ The frontend communicates with the API through `NEXT_PUBLIC_API_BASE_URL`. The b
 │   └── tests/              # unit and integration tests
 ├── docker/                 # Compose and observability configuration
 ├── docs/
-│   ├── ai/                 # instructions and SDD process
-│   ├── plan/               # analysis and implementation plan
-│   ├── specifications/     # PRD, UX, wireframes, and product specification
-│   └── standards/          # engineering standards
+│   ├── domains/            # SDD artifacts per domain/feature
+│   ├── input/              # raw intake sources
+│   ├── plan/sdd-runs/      # SDD run records
+│   └── workspace/          # workspace context
+├── sdd/                    # canonical SDD kit (process, standards, schemas)
 └── frontend/
     ├── src/app/            # Next.js routes
     ├── src/features/       # domain-oriented features
@@ -201,15 +202,15 @@ On the frontend, `NEXT_PUBLIC_API_BASE_URL` sets the API base URL. Since it is a
 
 ## Product and Engineering Documentation
 
-- [Project instructions](docs/ai/00-instructions.md)
-- [Specification Driven Development process](docs/ai/specification-driven-development.md)
-- [Product specification](docs/specifications/AI_Product_Management_Platform_Especificacao_v0.1.md)
-- [MVP PRD](docs/specifications/AI_Product_Management_Platform_MVP_PRD_v0.1.md)
-- [MVP UX](docs/specifications/AI_Product_Management_Platform_MVP_UX_v0.1.md)
-- [MVP wireframes](docs/specifications/AI_Product_Management_Platform_MVP_Wireframes_v0.1.md)
-- [Traceability](docs/traceability.md)
-- [Frontend standards](docs/standards/08-frontend-nextjs-typescript.md)
-- [Testing standards](docs/standards/05-testing.md)
+- [Project instructions](AGENTS.md)
+- [Specification Driven Development process](sdd/core/lifecycle.md)
+- [MVP specification](docs/domains/product-management/mvp/specification.md)
+- [MVP analysis](docs/domains/product-management/mvp/analysis.md)
+- [MVP implementation plan](docs/domains/product-management/mvp/implementation-plan.md)
+- [Original sources (PRD, UX, wireframes, product specification)](docs/domains/product-management/mvp/sources/)
+- [Traceability](docs/domains/product-management/mvp/traceability.md)
+- [Frontend standards](sdd/standards/frontend/nextjs-typescript.md)
+- [Testing standards](sdd/standards/testing/python-pytest.md)
 
 New features should follow the specification, analysis, planning, validation, implementation, testing, and traceability workflow defined by the SDD process.
 

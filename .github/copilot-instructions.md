@@ -1,7 +1,7 @@
-  Antes de responder qualquer solicitação:
+Antes de responder qualquer solicitação:
 
-  1. Leia docs/ai/00-instructions.md
-  2. Leia docs/ai/specification-driven-development.md
-  3. Leia os documentos relevantes em docs/standards/
-  4. Leia a especificação correspondente em docs/specifications/
-  5. Siga o processo definido em specification-driven-development.md
+1. Leia `AGENTS.md` (ponto de entrada comum do workspace)
+2. Leia `sdd/docs/ai/instructions.md` e `sdd/core/lifecycle.md`
+3. Leia os standards aplicáveis em `sdd/standards/`
+4. Leia a specification pertinente em `docs/domains/<dominio>/<feature>/specification.md`
+5. Siga o processo definido em `sdd/core/lifecycle.md`
