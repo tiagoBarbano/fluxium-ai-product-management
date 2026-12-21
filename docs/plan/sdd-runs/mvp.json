@@ -5,7 +5,7 @@
   "title": "Fluxium AI Product Management MVP",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-21T21:00:45Z",
-  "updatedAt": "2026-12-21T21:00:46Z",
+  "updatedAt": "2026-12-21T21:00:48Z",
   "artifacts": {
     "specification": "docs/domains/product-management/mvp/specification.md",
     "analysis": "docs/domains/product-management/mvp/analysis.md",
@@ -14,14 +14,19 @@
   },
   "stages": {
     "specification": {
-      "status": "awaiting_approval",
-      "updatedAt": "2026-12-21T21:00:46Z",
+      "status": "approved",
+      "updatedAt": "2026-12-21T21:00:47Z",
       "evidence": [
-        "etapa 'specification' submetida a aprovacao humana via sdd/scripts/control.py request"
-      ]
+        "Aprovacao humana registrada na conversa OpenCode em 2026-12-21; specification consolidada em docs/domains/product-management/mvp/specification.md (commit d7646db)"
+      ],
+      "approver": "tiagoBarbano"
     },
     "analysis": {
-      "status": "not_started"
+      "status": "in_progress",
+      "updatedAt": "2026-12-21T21:00:48Z",
+      "evidence": [
+        "etapa 'analysis' iniciada via sdd/scripts/control.py start"
+      ]
     },
     "implementationPlan": {
       "status": "not_started"
@@ -64,6 +69,26 @@
       "actor": "agente-sdd",
       "evidence": [
         "etapa 'specification' submetida a aprovacao humana via sdd/scripts/control.py request"
+      ]
+    },
+    {
+      "at": "2026-12-21T21:00:47Z",
+      "stage": "specification",
+      "from": "awaiting_approval",
+      "to": "approved",
+      "actor": "agente-sdd",
+      "evidence": [
+        "Aprovacao humana registrada na conversa OpenCode em 2026-12-21; specification consolidada em docs/domains/product-management/mvp/specification.md (commit d7646db)"
+      ]
+    },
+    {
+      "at": "2026-12-21T21:00:48Z",
+      "stage": "analysis",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'analysis' iniciada via sdd/scripts/control.py start"
       ]
     }
   ]
