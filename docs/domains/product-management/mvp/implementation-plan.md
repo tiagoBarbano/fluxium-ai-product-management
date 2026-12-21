@@ -1119,3 +1119,83 @@ relevantes considerados; nenhuma alternativa critica omitida.
     etapa `implementation`.
 
 Nenhuma lacuna critica impede a implementacao dos contratos aprovados.
+
+## 19. Levantamento de conformidade codigo-specification (etapa implementation, 2026-12-21)
+
+Levantamento do backend existente contra a specification aprovada e as
+decisoes da secao 18.1, como primeiro passo da ordem de implementacao da
+secao 9.2. Resultado: base conformante com seis lacunas mapeadas.
+
+### 19.1 Itens conformes confirmados
+
+- Versionamento otimista por `expected_version`/`version` nos agregados
+  (Initiative, Product, Business Problem, Hypothesis, Opportunity), com
+  `replace` condicional no repository (REQ-MVP-009, 2.2.3).
+- Assessments imutaveis: `ReadinessAssessment` e frozen dataclass; nova
+  avaliacao cria novo registro (RN-004).
+- Job assincrono de Readiness com IA registra snapshot do contexto avaliado
+  em `source_context` (initiative, contexto submetido, dimensoes e
+  conteudo manual) — 18.1.4 parcialmente implementado no caminho assincrono.
+- Score e confianca sao grandezas distintas: `calculate_readiness_confidence`
+  calcula confianca sobre evidencias, nao sobre o score (RN-005).
+- Maquina de transicao de Opportunity implementada (`transition_to` com mapa
+  de transicoes, incluindo `QUALIFIED -> CONVERTED`); a conversao nao apaga
+  historico (RN-007). `CONVERTED` e alcancado via `PATCH
+  /opportunities/{id}`; a criacao de Initiative nao altera a Opportunity.
+- Pesos de Readiness ja incluem `ux` e `technical_discovery` como dimensoes
+  (18.1.3), avaliadas apenas como dimensoes/perguntas, sem modulos dedicados.
+- Exclusao fisica: nenhum endpoint DELETE existe; Product tem `archive()`
+  no dominio (18.1.5 parcialmente implementado).
+- Propostas: decisao versionada com registro de auditoria
+  (`proposal.approved`/`proposal.rejected`) e restrita a ADMIN/PRODUCT_MANAGER
+  por roles no router.
+- Operacao sem IA: criacao/edicao manuais de artefatos principais sem
+  dependencia de provider (REQ-MVP-010).
+
+### 19.2 Lacunas mapeadas
+
+| ID | Lacuna | Referencia | Incremento |
+|----|--------|------------|------------|
+| G1 | Initiative aceita status arbitrario via `PATCH` (`update()` sem maquina de estados) e nao existe `POST /initiatives/{id}/status-transitions` | secao 11, plano 6.5 | I1 |
+| G2 | Pesos de Readiness hardcoded em `DIMENSION_WEIGHTS`; sem configuracao de pesos nem de score minimo (`FLUXIUM_*`) | 18.1.1, 18.1.2 | I2 |
+| G3 | Caminho sincrono de assessment nao captura snapshot do Product Model (`source_context` vazio) | 18.1.4, RN-004 | I3 |
+| G4 | `Objective` sem conceito de ciclo; sem validacao de 1 ciclo ativo por Product | 18.1.8, plano 2.2.1 | I4 |
+| G5 | Auditoria registrada apenas para decisoes de proposta; initiatives e readiness sem eventos | REQ-MVP-009, plano 6.7 | I5 |
+| G6 | Product com `archive()` no dominio mas sem rota de arquivamento | 18.1.5, secao 12 | I6 |
+
+### 19.3 Increments de implementacao
+
+- **I1** — Maquina de estados de Initiative (`DRAFT -> DISCOVERY ->
+  READY_FOR_PRIORITIZATION -> PRIORITIZED -> READY_FOR_DELIVERY | CANCELLED`,
+  secao 11) com `POST /initiatives/{initiative_id}/status-transitions`
+  (plano 6.5). `READY_FOR_DELIVERY` exige o assessment mais recente com score
+  >= minimo configurado (default 70, 18.1.1);remocao de `status` do
+  `UpdateInitiativeRequest`. Transicao invalida ou versao obsoleta: `409`.
+- **I2** — Pesos e score minimo de Readiness em `Settings`
+  (`FLUXIUM_READINESS_DIMENSION_WEIGHTS`, `FLUXIUM_READINESS_MIN_SCORE`);
+  alterar pesos nao exige mudanca de codigo (18.1.2). Validacao: exatamente
+  as oito dimensoes canonicas, valores em (0, 1] e soma 1.
+- **I3** — Snapshot imutavel do Product Model no caminho sincrono de
+  assessment (`source_context` preenchido com o contexto da Initiative no
+  momento da avaliacao), reproduzibilidade sem depender do estado atual
+  (18.1.4, RN-004, REQ-MVP-009).
+- **I4** — Campo `cycle` opcional em `Objective` e validacao no
+  `ObjectiveService`: no maximo um ciclo explicito por Product; Objectives
+  adicionais dentro do mesmo ciclo sao permitidos (18.1.8). Sem modulo de
+  ciclo de OKR (plano 1.1). Conflito: `409`.
+- **I5** — Eventos de auditoria para criacao, atualizacao e transicao de
+  Initiative e para criacao de assessment, reutilizando `AuditService`
+  (REQ-MVP-009, plano 6.7).
+- **I6** — Rota `POST /products/{product_id}/archive` restrita a
+  ADMIN/PRODUCT_MANAGER, versionada, sem exclusao fisica (18.1.5, secao 12).
+
+### 19.4 Observacoes nao bloqueantes
+
+- `ensure_indexes` dos repositories (inclusive `audit_events`) nao e chamado
+  no startup da aplicacao; indexes sao criados pelos testes de integracao.
+  Registrado como pendencia de hardening (plano 9.2 item 12).
+- Endpoints de OKR do router atual sao planos (`POST /objectives` com
+  `product_id` no corpo) em vez dos aninhados do plano 6.2; contract ja
+  entregue no incremento anterior, sem impacto nas lacunas acima.
+- Contrato de claims de identidade (18.1.6, 17.3) permanece pendente de
+  extracao e documentacao a partir do codigo do provider interno.
