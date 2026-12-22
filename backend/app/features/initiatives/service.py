@@ -3,6 +3,8 @@ from ...shared.audit.service import AuditService
 from ...shared.observability.request_context import get_correlation_id, get_trace_id
 from ..business_problems.repository import BusinessProblemRepository
 from ..okrs.repository import ObjectiveRepository
+from ..opportunities.domain.entities import Opportunity
+from ..opportunities.domain.enums import OpportunityStatus
 from ..opportunities.repository import OpportunityRepository
 from ..products.repository import ProductRepository
 from ..evidence.repository import HypothesisReferenceRepository
@@ -68,6 +70,18 @@ class InitiativeService:
         if request.product_id is not None and request.product_id != product.id:
             raise InitiativeReferenceError("Product does not belong to the opportunity")
         await self._validate_references(request, tenant_id, workspace_id, opportunity)
+        # SDD: REQ-P1-010, RN-P1-001, AC-P1-011 — auto-CONVERTED somente quando
+        # a Opportunity está QUALIFIED; demais estados mantêm o estado atual.
+        # A transição é executada antes do insert da Initiative e o histórico da
+        # Opportunity é preservado (RN-007): replace otimista sobre o documento
+        # existente; conflito concorrente aborta a criação com 409.
+        converted = opportunity.status is OpportunityStatus.QUALIFIED
+        before_conversion_version = opportunity.version
+        if converted:
+            opportunity.transition_to(OpportunityStatus.CONVERTED)
+            opportunity.touch()
+            if not await self._opportunities.replace(tenant_id, opportunity, before_conversion_version):
+                raise InitiativeConflictError("Opportunity was updated by another request; retry Initiative creation")
         initiative = Initiative.create(
             workspace_id=workspace_id,
             product_id=product.id,
@@ -96,6 +110,17 @@ class InitiativeService:
             before_version=None,
             after_version=initiative.version,
         )
+        if converted:
+            # SDD: REQ-P1-010, NFR-MVP-002 — transição automática é alteração do
+            # sistema e entra auditada (a transição manual não audita).
+            await self._record_opportunity_conversion(
+                tenant_id=tenant_id,
+                workspace_id=workspace_id,
+                actor=created_by,
+                opportunity=opportunity,
+                initiative=initiative,
+                before_version=before_conversion_version,
+            )
         return initiative
 
     async def get(self, initiative_id: str, tenant_id: str, workspace_ids: frozenset[str] | set[str]) -> Initiative:
@@ -216,6 +241,33 @@ class InitiativeService:
             correlation_id=get_correlation_id() or None,
             trace_id=get_trace_id() or None,
             metadata=metadata or {},
+        )
+
+    async def _record_opportunity_conversion(
+        self,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+        actor: str,
+        opportunity: Opportunity,
+        initiative: Initiative,
+        before_version: int,
+    ) -> None:
+        # SDD: REQ-P1-010, AC-P1-011, NFR-MVP-002
+        if self._audit is None:
+            return
+        await self._audit.record(
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            actor=actor,
+            action="opportunity.converted",
+            resource="opportunity",
+            resource_id=opportunity.id,
+            before_version=before_version,
+            after_version=opportunity.version,
+            correlation_id=get_correlation_id() or None,
+            trace_id=get_trace_id() or None,
+            metadata={"auto": True, "initiative_id": initiative.id},
         )
 
     async def _validate_references(self, request: object, tenant_id: str, workspace_id: str, opportunity: object) -> None:

@@ -745,6 +745,10 @@ export async function installMockApi(
     if (pathname === "/api/v1/audit-events" && method === "GET") {
       let items = state.auditEvents.filter((item) => item.workspace_id === workspaceId);
       const initiativeId = url.searchParams.get("initiative_id");
+      // SDD: REQ-P1-011 — filtro por recurso com igualdade exata, como o
+      // backend (shared/audit/repository.py: match exato em `resource`).
+      const resource = url.searchParams.get("resource");
+      if (resource) items = items.filter((item) => item.resource === resource);
       // Semântica do backend: eventos da iniciativa casam por
       // resource/resource_id OU metadata.initiative_id (repository.py).
       if (initiativeId)

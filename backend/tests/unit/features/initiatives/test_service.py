@@ -9,6 +9,8 @@ from app.features.initiatives.schemas.requests import (
     UpdateInitiativeRequest,
 )
 from app.features.initiatives.service import InitiativeConflictError, InitiativeReferenceError, InitiativeService
+from app.features.opportunities.domain.entities import Opportunity
+from app.features.opportunities.domain.enums import OpportunityStatus
 
 
 class FakeRepository:
@@ -40,8 +42,26 @@ class FakeReadinessRepository:
 
 
 class FakeOpportunityRepository:
+    # SDD: REQ-P1-010 — o fake devolve a entidade real do domínio para que o
+    # serviço possa ler `status`/`version` (contrato do repositório Mongo).
+    def __init__(self, status: OpportunityStatus = OpportunityStatus.NEW):
+        self.status = status
+        self.replacements: list[tuple[str, Opportunity, int]] = []
+
     async def find_by_id(self, tenant_id, opportunity_id):
-        return SimpleNamespace(id=opportunity_id, workspace_id="workspace-1", product_id="product-1")
+        return Opportunity(
+            id=opportunity_id,
+            product_id="product-1",
+            title="Improve onboarding",
+            description="Reduce friction in the onboarding flow.",
+            status=self.status,
+            workspace_id="workspace-1",
+            created_by="user-1",
+        )
+
+    async def replace(self, tenant_id, opportunity, expected_version):
+        self.replacements.append((tenant_id, opportunity, expected_version))
+        return True
 
 
 class FakeProductRepository:

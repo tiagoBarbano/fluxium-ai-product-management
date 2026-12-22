@@ -53,6 +53,10 @@ async def create_initiative(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except InitiativeAccessError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except InitiativeConflictError as exc:
+        # SDD: REQ-P1-010, AC-P1-011 — conflito otimista na auto-transição da
+        # Opportunity aborta a criação da Initiative com 409.
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.get("/initiatives/{initiative_id}", response_model=InitiativeResponse)

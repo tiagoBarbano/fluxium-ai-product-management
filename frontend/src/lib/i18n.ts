@@ -209,6 +209,8 @@ export const messages: Record<Locale, Record<string, string>> = {
     "audit.allResources": "Todos os recursos",
     "audit.readiness": "Avaliação de prontidão",
     "audit.initiative": "Iniciativa",
+    // SDD: REQ-P1-011, AC-P1-012 (filtro de recursos da auditoria)
+    "audit.proposal": "Proposta",
     "audit.caption": "Eventos de auditoria deste workspace",
     "audit.action": "Ação",
     "audit.actor": "Responsável",
@@ -584,6 +586,8 @@ export const messages: Record<Locale, Record<string, string>> = {
     "role.PRODUCT_MANAGER": "Product manager",
     "role.CONTRIBUTOR": "Contributor",
     "role.VIEWER": "Viewer",
+    // SDD: REQ-P1-011, AC-P1-012 (filtro de recursos da auditoria)
+    "audit.proposal": "Proposal",
   },
 };
 
