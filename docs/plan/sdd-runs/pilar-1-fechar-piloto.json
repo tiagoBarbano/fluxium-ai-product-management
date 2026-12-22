@@ -5,7 +5,7 @@
   "title": "Fechar o piloto: pacote pos-MVP (gestao de membros, notificacoes, BP Detail, mediacao NFR, micro-ajustes)",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-22T14:49:39Z",
-  "updatedAt": "2026-12-22T14:49:55Z",
+  "updatedAt": "2026-12-22T14:49:57Z",
   "artifacts": {
     "specification": "docs/domains/product-management/pilar-1-fechar-piloto/specification.md",
     "analysis": "docs/domains/product-management/pilar-1-fechar-piloto/analysis.md",
@@ -39,11 +39,12 @@
       "approver": "tiagoBarbano"
     },
     "planValidation": {
-      "status": "in_progress",
-      "updatedAt": "2026-12-22T14:49:55Z",
+      "status": "approved",
+      "updatedAt": "2026-12-22T14:49:57Z",
       "evidence": [
-        "etapa 'planValidation' iniciada via sdd/scripts/control.py start"
-      ]
+        "commit db4c8ce (secao 9 do implementation-plan.md, veredito APTO do sdd-quality-audit) + confirmacao explicita do PO na conversa em 2026-12-22"
+      ],
+      "approver": "tiagoBarbano"
     },
     "implementation": {
       "status": "not_started"
@@ -232,6 +233,26 @@
       "actor": "agente-sdd",
       "evidence": [
         "etapa 'planValidation' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:49:56Z",
+      "stage": "planValidation",
+      "from": "in_progress",
+      "to": "awaiting_approval",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'planValidation' submetida a aprovacao humana via sdd/scripts/control.py request"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:49:57Z",
+      "stage": "planValidation",
+      "from": "awaiting_approval",
+      "to": "approved",
+      "actor": "agente-sdd",
+      "evidence": [
+        "commit db4c8ce (secao 9 do implementation-plan.md, veredito APTO do sdd-quality-audit) + confirmacao explicita do PO na conversa em 2026-12-22"
       ]
     }
   ]
