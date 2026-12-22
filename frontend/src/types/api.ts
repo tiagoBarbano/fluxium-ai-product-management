@@ -33,3 +33,13 @@ export interface AuditEvent {
   correlation_id: string | null; trace_id: string | null; metadata: Record<string, unknown>; created_at: string;
 }
 export interface AuditEventPage { items: AuditEvent[]; next_cursor: string | null; }
+
+// SDD: REQ-P1-001, REQ-P1-002, REQ-P1-003, REQ-P1-004 (F1 — MemberResponse/UpdateMemberRequest)
+export type MemberRole = "ADMIN" | "PRODUCT_MANAGER" | "CONTRIBUTOR" | "VIEWER";
+export interface Member {
+  id: string; username: string; roles: MemberRole[]; workspace_ids: string[];
+  active: boolean; created_at: string; updated_at: string | null;
+}
+export interface CreateMemberRequest { username: string; password: string; roles: MemberRole[]; workspace_ids: string[]; }
+export interface UpdateMemberRequest { roles?: MemberRole[]; active?: boolean; }
+export interface CreatedMember { id: string; username: string; tenant_id: string; roles: MemberRole[]; workspace_ids: string[]; created_at: string; }

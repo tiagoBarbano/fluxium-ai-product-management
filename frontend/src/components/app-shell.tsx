@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { useI18n } from "@/components/i18n-provider";
+import { canManageMembers } from "@/lib/authorization";
 import { clearSession, getSession } from "@/features/auth/services/auth-service";
 
 const navItems = [
@@ -61,6 +62,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <Link className={isActive(navItems[1].href) ? "is-active" : undefined} aria-current={isActive(navItems[1].href) ? "page" : undefined} href={navItems[1].href}><span aria-hidden="true">{navItems[1].icon}</span><span className="nav-label">{t(navItems[1].label)}</span></Link>
+          {/* SDD: REQ-P1-001..REQ-P1-004 (item de nav "Admin" com gating ADMIN; plano §5.2) */}
+          {canManageMembers(session?.roles) ? <Link className={isActive("/admin") ? "is-active" : undefined} aria-current={isActive("/admin") ? "page" : undefined} href="/admin"><span aria-hidden="true">⚙</span><span className="nav-label">{t("nav.admin")}</span></Link> : null}
         </nav>
         <div className="sidebar-footer"><span className="eyebrow">{t("shell.currentMode")}</span><strong>{session ? session.username : t("shell.guest")}</strong><p>{t("shell.contextNote")}</p>{session ? <button className="text-link" type="button" onClick={logout}>{t("shell.signOut")} →</button> : <Link className="text-link" href="/login">{t("shell.signIn")} →</Link>}</div>
       </aside>
