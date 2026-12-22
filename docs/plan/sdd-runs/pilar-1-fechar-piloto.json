@@ -10,7 +10,8 @@
     "specification": "docs/domains/product-management/pilar-1-fechar-piloto/specification.md",
     "analysis": "docs/domains/product-management/pilar-1-fechar-piloto/analysis.md",
     "implementationPlan": "docs/domains/product-management/pilar-1-fechar-piloto/implementation-plan.md",
-    "traceability": "docs/domains/product-management/pilar-1-fechar-piloto/traceability.md"
+    "traceability": "docs/domains/product-management/pilar-1-fechar-piloto/traceability.md",
+    "independentReview": "docs/domains/product-management/pilar-1-fechar-piloto/reviews/pilar-1-independent-review.md"
   },
   "stages": {
     "specification": {
