@@ -230,3 +230,26 @@ registrada no run. As sugestões (seção 3, itens 6 e 7) podem ser agendadas.
 A aprovação do PR e do gate `codeReview` é **decisão humana**, registrada no
 run `docs/plan/sdd-runs/mvp.json`; este relatório é evidência da etapa e não a
 substitui.
+
+---
+
+## 8. Remediação pós-revisão (acrescido pelo orquestrador após o relatório)
+
+> Acréscito do orquestrador **após** a conclusão da revisão, para registro da
+> evidência de correção exigida pela seção 7. Os achados e classificações
+> originais (seções 1-7) não foram alterados.
+
+| # | Achado original | Status | Evidência de correção |
+|---|-----------------|--------|------------------------|
+| 1 | Worker ignora pesos configuráveis (REQUIRED) | **corrigido** | commit `b4d7701` — `build_service` injeta `settings.effective_readiness_dimension_weights`; teste de wiring em `tests/unit/workers/test_readiness_worker.py` |
+| 2 | Business Plan não auditado (REQUIRED) | **corrigido** | commit `b4d7701` — eventos `business_plan.created/updated` com actor, versões e correlation/trace; 3 testes unitários em `tests/unit/features/business_plans/test_business_plan_service.py` |
+| 3 | Assessment via job sem auditoria (RISK) | **corrigido** | commit `b4d7701` — worker injeta `AuditService`; assessments via job emitem `readiness.assessment_created` com actor = criador do job (mesma correção do #1) |
+| 4 | Corrida approve/reject em `_decide` (RISK) | **corrigido** | commit `9805485` — decisão atomática via transação de replica set (initiative replace + CAS da proposta + auditoria na mesma sessão; `WriteConflict` → 409; caminho sem client inalterado). 3 testes unitários + 3 de integração contra replica set real, incluindo corrida approve/reject com invariante RN-001 verificada 5/5 |
+| 5 | `ensure_indexes` sem hook de startup (RISK) | **adiado, conforme recomendação da revisão** | scripts de índices executados como parte do deploy (plano §19.4); registrado como risco operacional conhecido — a própria revisão recomenda esse tratamento |
+| 6 | Estado `CONVERTED` não automático (SUGESTION) | agendada | requer confirmação de comportamento com o PO; fora do escopo desta correção |
+| 7 | Filtro de recursos da tela de auditoria (SUGESTION) | agendada | adicionar `proposal` ao filtro; melhoria de UX não bloqueante |
+
+Verificação pós-remediação: **200/200 testes unitários** e **13/13 testes de
+integração** (Mongo replica set + Redis, flags `FLUXIUM_RUN_MONGO_INTEGRATION=1`
+e `FLUXIUM_RUN_REDIS_INTEGRATION=1`). A aprovação do gate continua sendo
+decisão humana (seção 7).
