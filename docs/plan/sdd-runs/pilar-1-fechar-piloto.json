@@ -5,7 +5,7 @@
   "title": "Fechar o piloto: pacote pos-MVP (gestao de membros, notificacoes, BP Detail, mediacao NFR, micro-ajustes)",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-22T14:49:39Z",
-  "updatedAt": "2026-12-22T14:50:04Z",
+  "updatedAt": "2026-12-22T14:50:06Z",
   "artifacts": {
     "specification": "docs/domains/product-management/pilar-1-fechar-piloto/specification.md",
     "analysis": "docs/domains/product-management/pilar-1-fechar-piloto/analysis.md",
@@ -70,14 +70,21 @@
       ]
     },
     "codeReview": {
-      "status": "in_progress",
-      "updatedAt": "2026-12-22T14:50:04Z",
+      "status": "approved",
+      "updatedAt": "2026-12-22T14:50:05Z",
       "evidence": [
-        "etapa 'codeReview' iniciada via sdd/scripts/control.py start"
-      ]
+        "revisao independente APTO (docs/domains/product-management/pilar-1-fechar-piloto/reviews/pilar-1-independent-review.md, commit ff7a2de): 0 blocker/required, 3 risk registrados; confirmacao explicita do PO na conversa em 2026-12-22"
+      ],
+      "approver": "tiagoBarbano"
     },
     "deployment": {
-      "status": "not_started"
+      "status": "not_applicable",
+      "updatedAt": "2026-12-22T14:50:06Z",
+      "approver": "tiagoBarbano",
+      "reason": "Implantacao fora do escopo do POC: workspace sem ambiente de implantacao registrado e nada publicado em remoto alem do repositorio git; a entrega e valida ate o gate codeReview (precedente do run mvp).",
+      "evidence": [
+        "Decisao humana registrada na conversa OpenCode em 2026-12-22 (confirmacao 'Sim. pode seguir.')."
+      ]
     }
   },
   "history": [
@@ -342,6 +349,27 @@
       "evidence": [
         "etapa 'codeReview' iniciada via sdd/scripts/control.py start"
       ]
+    },
+    {
+      "at": "2026-12-22T14:50:05Z",
+      "stage": "codeReview",
+      "from": "in_progress",
+      "to": "approved",
+      "actor": "agente-sdd",
+      "evidence": [
+        "revisao independente APTO (docs/domains/product-management/pilar-1-fechar-piloto/reviews/pilar-1-independent-review.md, commit ff7a2de): 0 blocker/required, 3 risk registrados; confirmacao explicita do PO na conversa em 2026-12-22"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:50:06Z",
+      "stage": "deployment",
+      "from": "not_started",
+      "to": "not_applicable",
+      "actor": "agente-sdd",
+      "evidence": [
+        "Decisao humana registrada na conversa OpenCode em 2026-12-22 (confirmacao 'Sim. pode seguir.')."
+      ],
+      "reason": "Implantacao fora do escopo do POC: workspace sem ambiente de implantacao registrado e nada publicado em remoto alem do repositorio git; a entrega e valida ate o gate codeReview (precedente do run mvp)."
     }
   ]
 }
