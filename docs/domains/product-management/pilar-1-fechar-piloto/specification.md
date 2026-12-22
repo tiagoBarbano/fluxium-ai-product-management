@@ -86,8 +86,9 @@ evidência mensurável (NFR-MVP-003) para que o ciclo do piloto seja avaliável.
   criados, executado **no ambiente produtivo**, com relatório ao PO
   (REQ-P1-009); a meta P95 ≤ 500 ms permanece como alvo de validação.
 - **Micro-ajustes da revisão independente `mvp`:** #6 Opportunity transiciona
-  automaticamente para `CONVERTED` na criação da Initiative (REQ-P1-010,
-  RN-P1-001); #7 filtro `proposal` na tela de auditoria (REQ-P1-011).
+  automaticamente para `CONVERTED` na criação da Initiative quando está
+  `QUALIFIED` (REQ-P1-010, RN-P1-001); #7 filtro `proposal` na tela de
+  auditoria (REQ-P1-011).
 - **F4 (condicional) — Progresso dos Key Results:** barra de progresso
   current/target por KR na tela de OKR existente; ativa **somente** se o uso
   de OKRs for confirmado no piloto (REQ-P1-012, QO-004).
@@ -250,12 +251,16 @@ Admin (`mvp` §4) — classificação DERIVED.
 ### Micro-ajustes da revisão independente `mvp`
 
 - **REQ-P1-010** — Transição automática da Opportunity para `CONVERTED`: na
-  criação de uma Initiative vinculada a uma Opportunity, o sistema deve
-  transicionar automaticamente a Opportunity para o estado `CONVERTED`, sem
-  apagar o histórico da oportunidade (RN-007); ver RN-P1-001. A atualização
-  manual de estado permanece disponível (a mudança é aditiva).
+  criação de uma Initiative vinculada a uma Opportunity **em estado
+  `QUALIFIED`**, o sistema deve transicionar automaticamente a Opportunity
+  para o estado `CONVERTED`, sem apagar o histórico da oportunidade (RN-007);
+  ver RN-P1-001. Se a Opportunity estiver em qualquer outro estado, o estado
+  atual é mantido (nenhuma transição automática). A atualização manual de
+  estado permanece disponível (a mudança é aditiva).
   **Origem:** revisão independente `mvp` item #6; PO Q9 ("Sim, entra como
-  micro-ajuste"). **Classificação:** EXPLICIT.
+  micro-ajuste"); clarification da máquina de estados por decisão do PO em
+  2026-12-22 (opção "transicionar somente quando permitido").
+  **Classificação:** EXPLICIT.
 
 - **REQ-P1-011** — Filtro `proposal` na tela de auditoria: o filtro de
   recursos da tela de auditoria deve passar a incluir `proposal`, permitindo
@@ -310,12 +315,18 @@ Admin (`mvp` §4) — classificação DERIVED.
 > Opportunity não apaga histórico — base do REQ-P1-010). Regra nova desta
 > entrega:
 
-- **RN-P1-001** — Na criação de uma Initiative vinculada a uma Opportunity, a
-  Opportunity transiciona automaticamente para `CONVERTED`; a conversão não
-  apaga o histórico da oportunidade (RN-001..007 seguem válidas; RN-007
-  permanece aplicável a esta transição).
+- **RN-P1-001** — Na criação de uma Initiative vinculada a uma Opportunity
+  **em estado `QUALIFIED`**, a Opportunity transiciona automaticamente para
+  `CONVERTED` (única origem permitida pela máquina de estados do MVP); se a
+  Opportunity estiver em outro estado (`NEW`, `DISCOVERY` etc.), o estado é
+  mantido e nenhuma transição automática ocorre. A conversão não apaga o
+  histórico da oportunidade (RN-001..007 seguem válidas; RN-007 permanece
+  aplicável a esta transição).
   **Origem:** revisão independente `mvp` item #6; confirmação do PO (Q9,
-  2026-12-22). **Classificação:** EXPLICIT.
+  2026-12-22); clarification por decisão do PO em 2026-12-22 (conflito
+  RN-P1-001 × máquina de estados registrado na análise §7, resolvido com a
+  opção "transicionar somente quando permitido").
+  **Classificação:** EXPLICIT.
 
 ## 9. Fluxos
 
@@ -358,9 +369,12 @@ Admin (`mvp` §4) — classificação DERIVED.
 
 1. Usuário cria uma Initiative vinculada a uma Opportunity
    (REQ-MVP-006/RN-P1-001).
-2. O sistema transiciona automaticamente a Opportunity para `CONVERTED`
-   (REQ-P1-010), preservando o histórico (RN-007).
-3. A atualização manual de estado de Opportunity permanece disponível.
+2. Se a Opportunity estiver em estado `QUALIFIED`, o sistema transiciona
+   automaticamente para `CONVERTED` (REQ-P1-010), preservando o histórico
+   (RN-007).
+3. Se a Opportunity estiver em qualquer outro estado, o estado atual é
+   mantido — nenhuma transição automática.
+4. A atualização manual de estado de Opportunity permanece disponível.
 
 ### 9.6 Fluxo de medição — NFR-MVP-003 (F6)
 
@@ -417,7 +431,8 @@ Plan):
 - **Opportunity** (specification `mvp` §11, inalterada):
   `NEW -> DISCOVERY -> QUALIFIED | REJECTED -> CONVERTED`. Novidade: `CONVERTED`
   também é alcançado automaticamente na criação da Initiative vinculada
-  (RN-P1-001), além da atualização manual existente.
+  quando a Opportunity está `QUALIFIED` (RN-P1-001); a máquina de estados
+  existente não é alterada, além da atualização manual.
 - **Proposta AI** (existente): `PENDING`, `APPROVED`, `REJECTED` — sem
   alteração de estados nesta entrega; o F3 apenas as expõe em contagem.
 
@@ -486,10 +501,11 @@ Papéis `CONTRIBUTOR` e `VIEWER` não recebem operações de gestão de membros
   cenários representativos, ambiente produtivo) e o relatório é entregue ao
   PO com P95 por cenário; a meta P95 ≤ 500 ms é validada ou o desvio é
   comunicado sem suavização (REQ-P1-009, NFR-MVP-003).
-- **AC-P1-011** — Na criação de uma Initiative vinculada a uma Opportunity, a
-  Opportunity transiciona automaticamente para `CONVERTED`; o histórico é
-  preservado (RN-007) e a atualização manual de estado continua disponível
-  (REQ-P1-010, RN-P1-001).
+- **AC-P1-011** — Na criação de uma Initiative vinculada a uma Opportunity
+  `QUALIFIED`, a Opportunity transiciona automaticamente para `CONVERTED`; o
+  histórico é preservado (RN-007), a atualização manual de estado continua
+  disponível e, para Opportunities em outros estados, o estado atual é
+  mantido (REQ-P1-010, RN-P1-001).
 - **AC-P1-012** — O filtro de recursos da tela de auditoria inclui
   `proposal` e exibe os eventos de aprovação/rejeição de propostas (REQ-P1-011).
 - **AC-P1-013** — (Condicional) Confirmado o uso de OKRs no piloto (QO-004),
@@ -505,7 +521,8 @@ Papéis `CONTRIBUTOR` e `VIEWER` não recebem operações de gestão de membros
   criação, alteração de papel e desativação (REQ-P1-001..REQ-P1-005); claims
   existentes inalterados.
 - **Opportunity:** mudança de comportamento na criação de Initiative
-  (transição automática para `CONVERTED`) — ver compatibilidade abaixo.
+  (transição automática para `CONVERTED` apenas quando a Opportunity está
+  `QUALIFIED`) — ver compatibilidade abaixo.
 - **Tela de auditoria:** novo filtro `proposal` (aditivo).
 - **Initiative Detail:** nova visão expandida do Business Plan (aditivo;
   Canvas mantido).
@@ -521,7 +538,9 @@ Papéis `CONTRIBUTOR` e `VIEWER` não recebem operações de gestão de membros
   atualização manual de estado; a criação de Initiative apenas referenciava a
   Opportunity (revisão independente `mvp` item #6).
 - **Novo comportamento:** a criação de Initiative vinculada transiciona a
-  Opportunity automaticamente para `CONVERTED` (RN-P1-001).
+  Opportunity automaticamente para `CONVERTED` **somente quando a
+  Opportunity está em estado `QUALIFIED`** (RN-P1-001, decisão do PO em
+  2026-12-22); nos demais estados, o estado é mantido.
 - **Impacto:** histórico preservado (RN-007); atualização manual permanece;
   testes e integrações existentes que verificam o estado da Opportunity após
   a criação da Initiative devem ser revistos na Analysis/Implementation Plan;
@@ -626,3 +645,4 @@ Decisões registradas com o Product Owner (`tiagoBarbano`), 2026-12-22
 | Data | Alteração | Autor |
 |------|-----------|-------|
 | 2026-12-22 | Criação do rascunho a partir do Discovery Brief v0.2 aprovado (`APPROVED_FOR_DELIVERY`, decisão do PO `tiagoBarbano` em 2026-12-22), da baseline `mvp` (specification, implementation-plan §15.2/§18.5) e dos micro-ajustes #6/#7 da revisão independente; questões em aberto QO-001..QO-004 registradas; nenhum gate ou aprovação criado | PRD Writer (agente) via sessão orquestradora |
+| 2026-12-22 | Clarification do micro-ajuste #6 conforme decisão do PO (opção "transicionar somente quando permitido", resolvendo o conflito RN-P1-001 × máquina de estados da análise §7): REQ-P1-010, RN-P1-001, AC-P1-011 e §15.2 passam a condicionar o auto-`CONVERTED` a Opportunity em estado `QUALIFIED`; máquina de estados do MVP inalterada | tiagoBarbano (PO) via conversa, registrado pelo orquestrador |

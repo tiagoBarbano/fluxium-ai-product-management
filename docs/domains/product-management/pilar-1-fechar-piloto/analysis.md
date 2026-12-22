@@ -339,16 +339,17 @@ Critérios e requisitos aprovados mapeados por esta análise:
 
 | Questão | Quem resolve | Bloqueia |
 |---------|--------------|----------|
-| **Conflito RN-P1-001 × máquina de estados:** RN-P1-001 exige transição automática para `CONVERTED` na criação de Initiative sem qualificar o estado de origem; a máquina atual só permite `QUALIFIED -> CONVERTED` e Initiative pode ser criada de Opportunity em `NEW`/`DISCOVERY` (`initiatives/service.py:240-245` não valida estado). Opções: estender a máquina de estados, ou transicionar apenas quando permitido. Decisão de comportamento (e eventual ajuste de specification) pertence ao responsável funcional | Product Owner (`tiagoBarbano`), com engenharia | `implementationPlan` (comportamento do micro-ajuste #6); a especificação pode precisar de clarification |
+| ~~**Conflito RN-P1-001 × máquina de estados:**~~ **RESOLVIDO em 2026-12-22** — o PO (`tiagoBarbano`) escolheu a opção "transicionar somente quando permitido": o auto-`CONVERTED` ocorre apenas quando a Opportunity está `QUALIFIED`; nos demais estados o estado atual é mantido. Specification clarificada (REQ-P1-010, RN-P1-001, AC-P1-011, §15.2, §11) e aguardando reaprovação do gate `specification` | Product Owner (`tiagoBarbano`) | *(resolvido — não bloqueia mais)* |
 | **QO-001** — Piloto: data de início/fim, equipe e medição das metas (≥5 oportunidades, ≥3 Discovery) | Product Owner (`tiagoBarbano`) | não bloqueia desenvolvimento; bloqueia medição das metas do piloto |
 | **QO-002** — Medição de NFR-MVP-003 no ambiente produtivo: responsável e definição do ambiente produtivo | Product Owner (`tiagoBarbano`) | execução de F6 (`AC-P1-010`); o plano de medição pode ser elaborado, a execução não |
 | **QO-003** — Concretização de convites por e-mail e SSO no F1 (sem SMTP ativo — E6; decisão de segurança) | Product Owner, com avaliação de segurança | permanece fora do escopo (seção 3.2 da specification); não bloqueia o F1 atual |
 | **QO-004** — Confirmação do uso de OKRs no piloto (condição de ativação do REQ-P1-012/AC-P1-013) | Product Owner (`tiagoBarbano`) | ativação do F4; sem confirmação, o requisito não é ativado e a não aplicação é registrada na rastreabilidade |
 
 **Nenhuma questão desta tabela impede o início do planejamento** (o conflito
-da primeira linha é o único que pode exigir clarification da specification
-antes de planejar o micro-ajuste #6; as demais questões QO afetam execução/
-ativação, não o escopo aprovado).
+da primeira linha foi **resolvido em 2026-12-22** por decisão do PO — opção
+"transicionar somente quando permitido" — com clarification da specification
+aguardando reaprovação; as demais questões QO afetam execução/ativação, não o
+escopo aprovado).
 
 ## 8. Interpretações (separadas dos fatos)
 
@@ -391,3 +392,4 @@ ativação, não o escopo aprovado).
 | Data | Alteração | Autor |
 |------|-----------|-------|
 | 2026-12-22 | Criação da análise (rascunho) a partir da specification aprovada (`AC-P1-001..013`, `REQ-P1-001..012`, `RN-P1-001`, `QO-001..004`), da baseline `mvp` e da verificação direta do código (backend/frontend/scripts); conflito RN-P1-001 × máquina de estados de Opportunity registrado; nenhum gate criado | sdd-analysis (agente) via sessão orquestradora |
+| 2026-12-22 | Conflito RN-P1-001 × máquina de estados registrado como RESOLVIDO na §7 conforme decisão do PO (opção "transicionar somente quando permitido"); specification clarificada em paralelo | tiagoBarbano (PO) via conversa, registrado pelo orquestrador |

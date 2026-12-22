@@ -5,25 +5,26 @@
   "title": "Fechar o piloto: pacote pos-MVP (gestao de membros, notificacoes, BP Detail, mediacao NFR, micro-ajustes)",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-22T14:49:39Z",
-  "updatedAt": "2026-12-22T14:49:43Z",
+  "updatedAt": "2026-12-22T14:49:46Z",
   "artifacts": {
     "specification": "docs/domains/product-management/pilar-1-fechar-piloto/specification.md",
     "analysis": "docs/domains/product-management/pilar-1-fechar-piloto/analysis.md"
   },
   "stages": {
     "specification": {
-      "status": "approved",
-      "updatedAt": "2026-12-22T14:49:41Z",
+      "status": "in_progress",
+      "updatedAt": "2026-12-22T14:49:46Z",
+      "reason": "reaberta para clarificacao do micro-ajuste #6 (RN-P1-001) conforme decisao do PO; nova aprovacao humana pendente",
       "evidence": [
-        "commit f75d947 (docs/domains/product-management/pilar-1-fechar-piloto/specification.md) + confirmacao explicita do PO na conversa em 2026-12-22"
-      ],
-      "approver": "tiagoBarbano"
+        "reabertura manual registrada com autorizacao do PO na conversa em 2026-12-22 (control.py nao expressa esta transicao com analysis terminal)"
+      ]
     },
     "analysis": {
-      "status": "awaiting_approval",
-      "updatedAt": "2026-12-22T14:49:43Z",
+      "status": "not_started",
+      "updatedAt": "2026-12-22T14:49:45Z",
+      "reason": "invalidacao por retrabalho: specification clarificada apos a analise (conflito RN-P1-001 resolvido por decisao do PO); reaprovacao pendente apos reabertura da specification",
       "evidence": [
-        "etapa 'analysis' submetida a aprovacao humana via sdd/scripts/control.py request"
+        "invalidacao manual registrada com autorizacao do PO na conversa em 2026-12-22; approval anterior baseada em commit 5b6ded2 fica invalidada"
       ]
     },
     "implementationPlan": {
@@ -97,6 +98,38 @@
       "actor": "agente-sdd",
       "evidence": [
         "etapa 'analysis' submetida a aprovacao humana via sdd/scripts/control.py request"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:49:44Z",
+      "stage": "analysis",
+      "from": "awaiting_approval",
+      "to": "approved",
+      "actor": "agente-sdd",
+      "evidence": [
+        "commit 5b6ded2 (docs/domains/product-management/pilar-1-fechar-piloto/analysis.md) + confirmacao explicita do PO na conversa em 2026-12-22"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:49:45Z",
+      "stage": "analysis",
+      "from": "approved",
+      "to": "not_started",
+      "actor": "orquestrador (edicao manual autorizada pelo PO)",
+      "reason": "invalidacao por retrabalho: specification clarificada apos a analise (conflito RN-P1-001 resolvido por decisao do PO, opcao 'transicionar somente quando permitido'); etapas downstream reabertas em ordem reversa conforme sdd/core/governance.md",
+      "evidence": [
+        "authorizacao explicita do PO na conversa em 2026-12-22 (opcao 'Edicao manual controlada no run')"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:49:46Z",
+      "stage": "specification",
+      "from": "approved",
+      "to": "in_progress",
+      "actor": "orquestrador (edicao manual autorizada pelo PO)",
+      "reason": "reabertura para clarificacao do micro-ajuste #6: REQ-P1-010, RN-P1-001, AC-P1-011, 3.1, 9.5, 11 e 15.2 condicionam o auto-CONVERTED a Opportunity em estado QUALIFIED; nova aprovacao humana pendente",
+      "evidence": [
+        "authorizacao explicita do PO na conversa em 2026-12-22; decisao (b) registrada na secao 9 do discovery brief e na clarificacao da specification"
       ]
     }
   ]
