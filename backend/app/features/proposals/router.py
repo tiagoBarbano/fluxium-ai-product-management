@@ -28,6 +28,7 @@ def get_proposal_service() -> ProposalService:
         MongoInitiativeRepository(database["initiatives"]),
         MongoReadinessAssessmentRepository(database["assessments"], database["initiatives"]),
         AuditService(MongoAuditRepository(database["audit_events"])),
+        client=database.client,
     )
 
 

@@ -14,7 +14,9 @@ class InitiativeRepository(Protocol):
     async def list_by_product(self, tenant_id: str, workspace_id: str, product_id: str) -> list[Initiative]: ...
     async def list_by_opportunity(self, tenant_id: str, workspace_id: str, opportunity_id: str) -> list[Initiative]: ...
     async def list_by_workspace(self, tenant_id: str, workspace_id: str) -> list[Initiative]: ...
-    async def replace(self, tenant_id: str, initiative: Initiative, expected_version: int) -> bool: ...
+    async def replace(
+        self, tenant_id: str, initiative: Initiative, expected_version: int, *, session: Any = None
+    ) -> bool: ...
 
 
 class MongoInitiativeRepository:
@@ -60,10 +62,13 @@ class MongoInitiativeRepository:
         )
         return [self._from_document(document) async for document in cursor]
 
-    async def replace(self, tenant_id: str, initiative: Initiative, expected_version: int) -> bool:
+    async def replace(
+        self, tenant_id: str, initiative: Initiative, expected_version: int, *, session: Any = None
+    ) -> bool:
         result = await self._collection.replace_one(
             {"tenant_id": tenant_id, "workspace_id": initiative.workspace_id, "id": initiative.id, "version": expected_version},
             self._to_document(tenant_id, initiative),
+            session=session,
         )
         return result.modified_count == 1
 

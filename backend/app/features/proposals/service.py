@@ -1,6 +1,10 @@
 # SDD: REQ-MVP-008, RN-001, RN-003
 from copy import deepcopy
 from collections.abc import Collection
+from typing import Any
+
+from pymongo import AsyncMongoClient
+from pymongo.errors import OperationFailure
 
 from ..initiatives.domain.entities import Initiative
 from ..initiatives.repository import InitiativeRepository
@@ -38,11 +42,20 @@ class ProposalConflictError(ValueError):
 
 
 class ProposalService:
-    def __init__(self, repository: ProposalRepository, initiatives: InitiativeRepository, assessments: ReadinessAssessmentRepository | None = None, audit: AuditService | None = None) -> None:
+    def __init__(
+        self,
+        repository: ProposalRepository,
+        initiatives: InitiativeRepository,
+        assessments: ReadinessAssessmentRepository | None = None,
+        audit: AuditService | None = None,
+        *,
+        client: AsyncMongoClient | None = None,
+    ) -> None:
         self._repository = repository
         self._initiatives = initiatives
         self._assessments = assessments
         self._audit = audit
+        self._client = client
 
     async def create(self, request: CreateProposalRequest, tenant_id: str, workspace_ids: Collection[str], created_by: str) -> Proposal:
         initiative = await self._get_initiative(request.initiative_id, tenant_id, workspace_ids)
@@ -178,6 +191,39 @@ class ProposalService:
         if proposal.status is not ProposalStatus.PENDING:
             raise ProposalConflictError("Proposal has already been decided")
         initiative = await self._get_initiative(proposal.initiative_id, tenant_id, workspace_ids)
+        if self._client is None:
+            await self._apply_decision(
+                proposal, status, decision_reason, tenant_id, initiative, decided_by, session=None
+            )
+        else:
+            # SDD: RN-001 — a decisão e a aplicação são atômicas: qualquer falha
+            # reverte ambas, impedindo que intercalações concorrentes de
+            # approve/reject mutem a Initiative sem decisão registrada
+            # (revisão independente, achado #4).
+            try:
+                async with self._client.start_session() as session:
+                    async with await session.start_transaction():
+                        await self._apply_decision(
+                            proposal, status, decision_reason, tenant_id, initiative, decided_by, session=session
+                        )
+            except OperationFailure as exc:
+                if exc.code == 112 or exc.has_error_label("WriteConflict"):
+                    raise ProposalConflictError("Proposal was updated by another request") from exc
+                raise
+        proposal.decide(status, decided_by, decision_reason)
+        return proposal
+
+    async def _apply_decision(
+        self,
+        proposal: Proposal,
+        status: ProposalStatus,
+        decision_reason: str | None,
+        tenant_id: str,
+        initiative: Initiative,
+        decided_by: str,
+        *,
+        session: Any,
+    ) -> None:
         if status is ProposalStatus.APPROVED:
             updated_initiative = deepcopy(initiative)
             changes = dict(proposal.changes)
@@ -188,11 +234,14 @@ class ProposalService:
                 updated_initiative.update(expected_version=proposal.expected_initiative_version, **changes)
             except ValueError as exc:
                 raise ProposalConflictError(str(exc)) from exc
-            if not await self._initiatives.replace(tenant_id, updated_initiative, proposal.expected_initiative_version):
+            if not await self._initiatives.replace(
+                tenant_id, updated_initiative, proposal.expected_initiative_version, session=session
+            ):
                 raise ProposalConflictError("Initiative was updated by another request")
-        if not await self._repository.decide(tenant_id, proposal, status, decided_by, decision_reason):
+        if not await self._repository.decide(
+            tenant_id, proposal, status, decided_by, decision_reason, session=session
+        ):
             raise ProposalConflictError("Proposal was updated by another request")
-        proposal.decide(status, decided_by, decision_reason)
         if self._audit is not None:
             await self._audit.record(
                 tenant_id=tenant_id,
@@ -207,8 +256,8 @@ class ProposalService:
                 correlation_id=get_correlation_id() or None,
                 trace_id=get_trace_id() or None,
                 metadata={"initiative_id": initiative.id, "decision_reason": decision_reason},
+                session=session,
             )
-        return proposal
 
     async def _get_initiative(self, initiative_id: str, tenant_id: str, workspace_ids: Collection[str]) -> Initiative:
         initiative = await self._initiatives.find_by_id(tenant_id, initiative_id)

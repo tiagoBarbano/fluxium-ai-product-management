@@ -32,6 +32,7 @@ class AuditService:
         correlation_id: str | None = None,
         trace_id: str | None = None,
         metadata: dict[str, Any] | None = None,
+        session: Any = None,
     ) -> AuditEvent:
         event = AuditEvent(
             tenant_id=tenant_id,
@@ -50,7 +51,7 @@ class AuditService:
             trace_id=trace_id,
             metadata={} if metadata is None else dict(metadata),
         )
-        await self._repository.append(event)
+        await self._repository.append(event, session=session)
         return event
 
     async def list_page(

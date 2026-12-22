@@ -13,7 +13,7 @@ class FakeAuditRepository:
     def __init__(self) -> None:
         self.events = []
 
-    async def append(self, event) -> None:
+    async def append(self, event, *, session=None) -> None:
         self.events.append(event)
 
 
@@ -26,7 +26,7 @@ class FakeCollection:
     async def create_index(self, keys, **options):
         self.indexes.append((keys, options))
 
-    async def insert_one(self, document) -> None:
+    async def insert_one(self, document, *, session=None) -> None:
         self.documents.append(document)
 
     def find(self, filters, *, sort, limit):

@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Protocol
+from typing import Any, Protocol
 
 from pymongo import ASCENDING, DESCENDING
 from pymongo.asynchronous.collection import AsyncCollection
@@ -12,7 +12,7 @@ class AuditRepository(Protocol):
     async def ensure_indexes(self) -> None:
         ...
 
-    async def append(self, event: AuditEvent) -> None:
+    async def append(self, event: AuditEvent, *, session: Any = None) -> None:
         ...
 
     async def list_page(
@@ -62,7 +62,7 @@ class MongoAuditRepository:
             name="ix_audit_events_correlation_id",
         )
 
-    async def append(self, event: AuditEvent) -> None:
+    async def append(self, event: AuditEvent, *, session: Any = None) -> None:
         await self._collection.insert_one(
             {
                 "event_id": event.event_id,
@@ -82,7 +82,8 @@ class MongoAuditRepository:
                 "trace_id": event.trace_id,
                 "metadata": event.metadata,
                 "created_at": event.created_at,
-            }
+            },
+            session=session,
         )
 
     async def list_page(

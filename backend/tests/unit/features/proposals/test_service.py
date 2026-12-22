@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 
 import pytest
+from pymongo.errors import OperationFailure
 
 from app.features.initiatives.domain.entities import Initiative
 from app.features.proposals.domain.entities import Proposal
@@ -13,6 +14,8 @@ class FakeProposalRepository:
     def __init__(self, proposal: Proposal) -> None:
         self.proposal = proposal
         self.decisions: list[tuple[ProposalStatus, str, str | None]] = []
+        self.decide_session: object | None = None
+        self.force_decide_result: bool | None = None
 
     async def find_by_id(self, tenant_id: str, proposal_id: str) -> Proposal | None:
         return self.proposal if self.proposal.id == proposal_id else None
@@ -25,8 +28,20 @@ class FakeProposalRepository:
             return []
         return [self.proposal][:limit]
 
-    async def decide(self, tenant_id: str, proposal: Proposal, status: ProposalStatus, decided_by: str, reason: str | None) -> bool:
+    async def decide(
+        self,
+        tenant_id: str,
+        proposal: Proposal,
+        status: ProposalStatus,
+        decided_by: str,
+        reason: str | None,
+        *,
+        session: object | None = None,
+    ) -> bool:
+        self.decide_session = session
         self.decisions.append((status, decided_by, reason))
+        if self.force_decide_result is not None:
+            return self.force_decide_result
         return True
 
 
@@ -35,11 +50,15 @@ class FakeInitiativeRepository:
         self.initiative = initiative
         self.replace_result = replace_result
         self.replacements: list[int] = []
+        self.replace_session: object | None = None
 
     async def find_by_id(self, tenant_id: str, initiative_id: str) -> Initiative | None:
         return self.initiative if self.initiative.id == initiative_id else None
 
-    async def replace(self, tenant_id: str, initiative: Initiative, expected_version: int) -> bool:
+    async def replace(
+        self, tenant_id: str, initiative: Initiative, expected_version: int, *, session: object | None = None
+    ) -> bool:
+        self.replace_session = session
         self.replacements.append(expected_version)
         if self.replace_result:
             self.initiative = initiative
@@ -196,6 +215,102 @@ async def test_decision_records_audit_event() -> None:
 
     assert audit.events[0]["action"] == "proposal.rejected"
     assert audit.events[0]["resource_id"] == "proposal-1"
+
+
+class FakeTransaction:
+    def __init__(self, session: "FakeSession") -> None:
+        self._session = session
+
+    async def __aenter__(self):
+        if self._session.fail_on_start is not None:
+            raise self._session.fail_on_start
+        return self._session
+
+    async def __aexit__(self, exc_type, exc, tb):
+        self._session.events.append("abort" if exc_type is not None else "commit")
+        return False
+
+
+class FakeSession:
+    def __init__(self, fail_on_start: Exception | None = None) -> None:
+        self.events: list[str] = []
+        self.fail_on_start = fail_on_start
+
+    async def start_transaction(self) -> FakeTransaction:
+        return FakeTransaction(self)
+
+    async def __aenter__(self):
+        self.events.append("session_start")
+        return self
+
+    async def __aexit__(self, exc_type, exc, tb):
+        self.events.append("session_end")
+        return False
+
+
+class FakeClient:
+    def __init__(self, fail_on_start: Exception | None = None) -> None:
+        self.session = FakeSession(fail_on_start=fail_on_start)
+
+    def start_session(self) -> FakeSession:
+        return self.session
+
+
+@pytest.mark.asyncio
+async def test_decision_runs_inside_transaction_and_shares_the_session() -> None:
+    # Achado #4 da revisão independente: decisão e aplicação atômicas —
+    # todos os writes do fluxo compartilham a mesma sessão/transaction.
+    initiative = _initiative()
+    proposals = FakeProposalRepository(_proposal(initiative))
+    initiatives = FakeInitiativeRepository(initiative)
+    audit = FakeAuditService()
+    client = FakeClient()
+    service = ProposalService(proposals, initiatives, audit=audit, client=client)
+
+    result = await service.approve("proposal-1", "tenant-1", {"workspace-1"}, "manager-1")
+
+    assert result.status is ProposalStatus.APPROVED
+    assert initiatives.replace_session is client.session
+    assert proposals.decide_session is client.session
+    assert audit.events[0]["session"] is client.session
+    assert client.session.events == ["session_start", "commit", "session_end"]
+
+
+@pytest.mark.asyncio
+async def test_transaction_aborts_on_write_conflict_and_proposal_stays_pending() -> None:
+    # Intercalação concorrente: conflito de escrita aborta a transação e a
+    # decisão não é registrada (RN-001).
+    initiative = _initiative()
+    proposals = FakeProposalRepository(_proposal(initiative))
+    initiatives = FakeInitiativeRepository(initiative)
+    client = FakeClient(fail_on_start=OperationFailure("write conflict", code=112))
+    service = ProposalService(proposals, initiatives, client=client)
+
+    with pytest.raises(ProposalConflictError):
+        await service.approve("proposal-1", "tenant-1", {"workspace-1"}, "manager-1")
+
+    assert proposals.proposal.status is ProposalStatus.PENDING
+    assert initiatives.replacements == []
+    assert "commit" not in client.session.events
+    assert "session_end" in client.session.events
+
+
+@pytest.mark.asyncio
+async def test_transaction_aborts_when_decision_cas_fails_inside_transaction() -> None:
+    # CAS da proposta falha dentro da transação (decisão concorrente venceu):
+    # a exceção aborta a transação; nenhuma mutação é cometida.
+    initiative = _initiative()
+    proposals = FakeProposalRepository(_proposal(initiative))
+    proposals.force_decide_result = False
+    initiatives = FakeInitiativeRepository(initiative)
+    client = FakeClient()
+    service = ProposalService(proposals, initiatives, client=client)
+
+    with pytest.raises(ProposalConflictError, match="another request"):
+        await service.approve("proposal-1", "tenant-1", {"workspace-1"}, "manager-1")
+
+    assert proposals.proposal.status is ProposalStatus.PENDING
+    assert client.session.events == ["session_start", "abort", "session_end"]
 
 
 def test_create_request_rejects_unstructured_initiative_fields() -> None:

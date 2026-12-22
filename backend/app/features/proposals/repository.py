@@ -17,7 +17,9 @@ class ProposalRepository(Protocol):
     async def list_by_initiative(self, tenant_id: str, initiative_id: str, status: ProposalStatus | None, limit: int) -> list[Proposal]: ...
     async def list_by_status(self, tenant_id: str, status: ProposalStatus, limit: int) -> list[Proposal]: ...
     async def list_by_initiatives(self, tenant_id: str, initiative_ids: Collection[str], status: ProposalStatus | None, limit: int) -> list[Proposal]: ...
-    async def decide(self, tenant_id: str, proposal: Proposal, status: ProposalStatus, decided_by: str, reason: str | None) -> bool: ...
+    async def decide(
+        self, tenant_id: str, proposal: Proposal, status: ProposalStatus, decided_by: str, reason: str | None, *, session: Any = None
+    ) -> bool: ...
 
 
 class MongoProposalRepository:
@@ -85,7 +87,16 @@ class MongoProposalRepository:
         cursor = self._collection.find(filters, sort=[("created_at", DESCENDING), ("id", ASCENDING)], limit=limit)
         return [self._from_document(document) async for document in cursor]
 
-    async def decide(self, tenant_id: str, proposal: Proposal, status: ProposalStatus, decided_by: str, reason: str | None) -> bool:
+    async def decide(
+        self,
+        tenant_id: str,
+        proposal: Proposal,
+        status: ProposalStatus,
+        decided_by: str,
+        reason: str | None,
+        *,
+        session: Any = None,
+    ) -> bool:
         result = await self._collection.update_one(
             {"tenant_id": tenant_id, "id": proposal.id, "status": ProposalStatus.PENDING.value},
             {
@@ -96,6 +107,7 @@ class MongoProposalRepository:
                     "decided_at": datetime.now(UTC),
                 }
             },
+            session=session,
         )
         return result.modified_count == 1
 
