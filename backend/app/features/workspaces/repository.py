@@ -10,6 +10,9 @@ class WorkspaceRepository(Protocol):
     async def ensure_indexes(self) -> None: ...
     async def insert(self, workspace: Workspace) -> None: ...
 
+    # SDD: REQ-P1-006, AC-P1-007 (checagem de existência no seed_first_admin.py; plano §1.3)
+    async def find_by_id(self, workspace_id: str, tenant_id: str) -> dict[str, Any] | None: ...
+
 
 class MongoWorkspaceRepository:
     def __init__(self, collection: AsyncCollection) -> None:
@@ -24,6 +27,10 @@ class MongoWorkspaceRepository:
 
     async def insert(self, workspace: Workspace) -> None:
         await self._collection.insert_one(self._to_document(workspace))
+
+    # SDD: REQ-P1-006, AC-P1-007 (tenant-scoped; usado pelo seed_first_admin.py)
+    async def find_by_id(self, workspace_id: str, tenant_id: str) -> dict[str, Any] | None:
+        return await self._collection.find_one({"id": workspace_id, "tenant_id": tenant_id})
 
     @staticmethod
     def _to_document(workspace: Workspace) -> dict[str, Any]:
