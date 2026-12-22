@@ -5,7 +5,7 @@
   "title": "Fechar o piloto: pacote pos-MVP (gestao de membros, notificacoes, BP Detail, mediacao NFR, micro-ajustes)",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-22T14:49:39Z",
-  "updatedAt": "2026-12-22T14:49:58Z",
+  "updatedAt": "2026-12-22T14:50:01Z",
   "artifacts": {
     "specification": "docs/domains/product-management/pilar-1-fechar-piloto/specification.md",
     "analysis": "docs/domains/product-management/pilar-1-fechar-piloto/analysis.md",
@@ -47,14 +47,18 @@
       "approver": "tiagoBarbano"
     },
     "implementation": {
-      "status": "in_progress",
-      "updatedAt": "2026-12-22T14:49:58Z",
+      "status": "completed",
+      "updatedAt": "2026-12-22T14:49:59Z",
       "evidence": [
-        "etapa 'implementation' iniciada via sdd/scripts/control.py start"
+        "escopo aprovado implementado nos commits 6e872db..432eadf (passos 1-12 do plano; F4 ativado por QO-004 confirmado pelo PO em 2026-12-22); suortes verdes: backend 245 unit + 14 integracao mongo opt-in; frontend E2E 21 passed; lint/build verdes"
       ]
     },
     "testing": {
-      "status": "not_started"
+      "status": "completed",
+      "updatedAt": "2026-12-22T14:50:01Z",
+      "evidence": [
+        "testes executados e verdes em 2026-12-22: backend unit 245 passed/15 skipped; integracao Mongo opt-in 14 passed/2 skipped (FLUXIUM_MONGO_URI directConnection); frontend E2E Playwright 21 passed (suite completa); lint e build frontend verdes; smoke k6 documentado no measurement-plan secao 7"
+      ]
     },
     "traceability": {
       "status": "not_started"
@@ -267,6 +271,36 @@
       "actor": "agente-sdd",
       "evidence": [
         "etapa 'implementation' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:49:59Z",
+      "stage": "implementation",
+      "from": "in_progress",
+      "to": "completed",
+      "actor": "orquestrador",
+      "evidence": [
+        "escopo aprovado implementado nos commits 6e872db..432eadf (passos 1-12 do plano; F4 ativado por QO-004 confirmado pelo PO em 2026-12-22); suortes verdes: backend 245 unit + 14 integracao mongo opt-in; frontend E2E 21 passed; lint/build verdes"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:50:00Z",
+      "stage": "testing",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'testing' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:50:01Z",
+      "stage": "testing",
+      "from": "in_progress",
+      "to": "completed",
+      "actor": "orquestrador",
+      "evidence": [
+        "testes executados e verdes em 2026-12-22: backend unit 245 passed/15 skipped; integracao Mongo opt-in 14 passed/2 skipped (FLUXIUM_MONGO_URI directConnection); frontend E2E Playwright 21 passed (suite completa); lint e build frontend verdes; smoke k6 documentado no measurement-plan secao 7"
       ]
     }
   ]
