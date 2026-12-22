@@ -5,17 +5,26 @@
   "title": "Fechar o piloto: pacote pos-MVP (gestao de membros, notificacoes, BP Detail, mediacao NFR, micro-ajustes)",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-22T14:49:39Z",
-  "updatedAt": "2026-12-22T14:49:39Z",
+  "updatedAt": "2026-12-22T14:49:43Z",
   "artifacts": {
-    "specification": "docs/domains/product-management/pilar-1-fechar-piloto/specification.md"
+    "specification": "docs/domains/product-management/pilar-1-fechar-piloto/specification.md",
+    "analysis": "docs/domains/product-management/pilar-1-fechar-piloto/analysis.md"
   },
   "stages": {
     "specification": {
-      "status": "in_progress",
-      "updatedAt": "2026-12-22T14:49:39Z"
+      "status": "approved",
+      "updatedAt": "2026-12-22T14:49:41Z",
+      "evidence": [
+        "commit f75d947 (docs/domains/product-management/pilar-1-fechar-piloto/specification.md) + confirmacao explicita do PO na conversa em 2026-12-22"
+      ],
+      "approver": "tiagoBarbano"
     },
     "analysis": {
-      "status": "not_started"
+      "status": "awaiting_approval",
+      "updatedAt": "2026-12-22T14:49:43Z",
+      "evidence": [
+        "etapa 'analysis' submetida a aprovacao humana via sdd/scripts/control.py request"
+      ]
     },
     "implementationPlan": {
       "status": "not_started"
@@ -48,6 +57,46 @@
       "actor": "agente-sdd",
       "evidence": [
         "run criado via sdd/scripts/control.py new 'pilar-1-fechar-piloto'"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:49:40Z",
+      "stage": "specification",
+      "from": "in_progress",
+      "to": "awaiting_approval",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'specification' submetida a aprovacao humana via sdd/scripts/control.py request"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:49:41Z",
+      "stage": "specification",
+      "from": "awaiting_approval",
+      "to": "approved",
+      "actor": "agente-sdd",
+      "evidence": [
+        "commit f75d947 (docs/domains/product-management/pilar-1-fechar-piloto/specification.md) + confirmacao explicita do PO na conversa em 2026-12-22"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:49:42Z",
+      "stage": "analysis",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'analysis' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:49:43Z",
+      "stage": "analysis",
+      "from": "in_progress",
+      "to": "awaiting_approval",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'analysis' submetida a aprovacao humana via sdd/scripts/control.py request"
       ]
     }
   ]
