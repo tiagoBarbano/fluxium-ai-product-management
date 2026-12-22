@@ -304,7 +304,7 @@ módulo financeiro completo.
 
 | Questão | Responsável | Status |
 |---------|-------------|--------|
-| Reconciliar a numeração legada de `traceability.md` (REQ-MVP-003..014 com semânticas distintas) com os IDs estáveis desta specification | Engenharia | `aberta` (etapa `traceability` do run) |
+| Reconciliar a numeração legada de `traceability.md` (REQ-MVP-003..014 com semânticas distintas) com os IDs estáveis desta specification | Engenharia | `resolvida` (2026-12-21, etapa `traceability` do run; mapeamento na seção 2 de `traceability.md`) |
 
 ### 18.1 Decisões confirmadas (2026-12-21, clarificação conduzida na conversa)
 
@@ -335,13 +335,25 @@ Decisões registradas com confirmação humana explícita do aprovador `tiagoBar
 
 ## 19. Rastreabilidade
 
-> A ser atualizada pela etapa de Traceability do run SDD; a matriz legada em
-> `traceability.md` usa numeração divergente (ver Questões em Aberto).
+> Atualizada pela etapa `traceability` do run SDD (2026-12-21). A matriz
+> completa (implementação, testes por suíte, RN e NFR, reconciliação da
+> numeração legada e checklist) está em `traceability.md`; aqui ficam os
+> critérios de aceite e seus testes representativos.
 
 | Critério | Requisito | Teste | Status |
 |----------|-----------|-------|--------|
-| AC-MVP-001 | REQ-MVP-001 | a definir na etapa de Traceability | `pendente` |
-| AC-MVP-002 | REQ-MVP-002 | a definir na etapa de Traceability | `pendente` |
+| AC-MVP-001 | REQ-MVP-001 | `test_auth.py`; testes cross-workspace das features; integração `test_mongodb_filters_isolate_tenant_and_workspace` | `concluido` |
+| AC-MVP-002 | REQ-MVP-002 | `tests/unit/features/products/` (24); E2E `flow-01-product-objective` | `concluido` |
+| AC-MVP-003 | REQ-MVP-003 | `tests/unit/features/opportunities/` (21); E2E `flow-02-opportunity-discovery` | `concluido` |
+| AC-MVP-004 | REQ-MVP-004 | `tests/unit/features/discovery/` (10); integração `test_discovery_service_transitions_opportunity_and_persists_messages`; E2E `flow-02`, `flow-03-discovery-manual` | `concluido` |
+| AC-MVP-005 | REQ-MVP-005 | `business_problems` (13), `evidence` (3), `hypotheses` (3); integrações de escopo e versões | `concluido` |
+| AC-MVP-006 | REQ-MVP-006 | `tests/unit/features/initiatives/` (20); E2E `flow-04`, `flow-09`, `flow-10` | `concluido` |
+| AC-MVP-007 | REQ-MVP-007 | `readiness` (11), `ai_gateway` (8), `shared/test_jobs.py` (7), `workers` (1); integração `test_readiness_redis` (2); E2E `flow-06-readiness-result` | `concluido` |
+| AC-MVP-008 | REQ-MVP-008 | `proposals/test_service.py` (10), `test_router.py` (2); `test_approval_policy_contains_only_allowed_roles`; E2E `flow-07`, `flow-08-contributor-blocked` | `concluido` |
+| AC-MVP-009 | REQ-MVP-009 | `shared/test_audit.py` (7); imutabilidade em `proposals/test_service.py`; E2E `flow-09`, `flow-10` | `concluido` |
+| AC-MVP-010 | REQ-MVP-010 | `test_provider_timeout_is_typed_and_manual_content_is_preserved`; E2E `flow-03` (zero chamadas de provider), `flow-04`, `flow-05` | `concluido` |
+| AC-MVP-011 | REQ-MVP-011 | `tests/unit/features/okrs/` (19); E2E `flow-01` (dois KRs) | `concluido` |
+| AC-MVP-012 | REQ-MVP-012 | `tests/unit/features/business_plans/` (5); E2E `flow-04` (vazio), `flow-05-canvas-5w2h` (parcial) | `concluido` |
 
 ## 20. Histórico
 
@@ -349,3 +361,4 @@ Decisões registradas com confirmação humana explícita do aprovador `tiagoBar
 |------|-----------|-------|
 | 2026-12-21 | Consolidação do rascunho a partir das fontes v0.1 em `sources/` (reorganização SDD para o novo padrão) | agente-sdd |
 | 2026-12-21 | Clarificação: questões em aberto resolvidas e registradas na seção 18.1 (confirmação humana do aprovador `tiagoBarbano` na conversa) | agente-sdd |
+| 2026-12-21 | Etapa `traceability`: seção 19 preenchida (AC-MVP-001..012) e questão de reconciliação da numeração legada resolvida (seção 18); matriz completa em `traceability.md` | agente-sdd |
