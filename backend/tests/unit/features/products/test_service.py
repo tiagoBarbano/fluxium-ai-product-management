@@ -3,7 +3,12 @@ import pytest
 from app.features.products.domain.entities import Product, ProductVersionConflict
 from app.features.products.domain.enums import ProductStatus
 from app.features.products.schemas.requests import ArchiveProductRequest, CreateProductRequest, UpdateProductRequest
-from app.features.products.service import ProductAccessError, ProductConflictError, ProductService
+from app.features.products.service import (
+    ProductAccessError,
+    ProductConflictError,
+    ProductNotFoundError,
+    ProductService,
+)
 
 
 class FakeProductRepository:
@@ -76,6 +81,13 @@ async def test_product_rejects_workspace_outside_principal_scope(service):
             "user-1",
             {"workspace-1"},
         )
+
+
+@pytest.mark.asyncio
+async def test_product_get_rejects_nonexistent_product(service):
+    # §12.4: Product inexistente retorna erro de consulta (mapeado para 404 no router).
+    with pytest.raises(ProductNotFoundError):
+        await service.get("missing-product", "tenant-1")
 
 
 @pytest.mark.asyncio

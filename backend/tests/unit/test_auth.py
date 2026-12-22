@@ -67,6 +67,15 @@ def test_verifier_rejects_invalid_signature() -> None:
     assert error.value.status_code == 401
 
 
+def test_verifier_rejects_expired_token() -> None:
+    # §12.4: sessão expirada — token com exp no passado é recusado com 401.
+    expired = datetime.now(UTC) - timedelta(minutes=5)
+    with pytest.raises(HTTPException) as error:
+        JwtTokenVerifier(Settings(identity_jwt_secret=SECRET)).verify(_token(exp=expired))
+
+    assert error.value.status_code == 401
+
+
 def test_rs256_token_is_verified_with_public_key_and_exposed_as_jwk() -> None:
     private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     private_pem = private_key.private_bytes(
