@@ -5,7 +5,7 @@
   "title": "Fluxium AI Product Management MVP",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-21T21:00:45Z",
-  "updatedAt": "2026-12-21T21:01:02Z",
+  "updatedAt": "2026-12-21T21:01:03Z",
   "artifacts": {
     "specification": "docs/domains/product-management/mvp/specification.md",
     "analysis": "docs/domains/product-management/mvp/analysis.md",
@@ -69,7 +69,11 @@
       ]
     },
     "codeReview": {
-      "status": "not_started"
+      "status": "in_progress",
+      "updatedAt": "2026-12-21T21:01:03Z",
+      "evidence": [
+        "etapa 'codeReview' iniciada via sdd/scripts/control.py start"
+      ]
     },
     "deployment": {
       "status": "not_started"
@@ -254,6 +258,16 @@
       "actor": "agente-sdd",
       "evidence": [
         "Matriz de rastreabilidade reconciliada (REQ-MVP-001..012, RN, NFR) e checklist preenchido em docs/domains/product-management/mvp/traceability.md no commit 609d1a3; specification secao 19 atualizada; NFR-MVP-003 pendente com justificativa registrada"
+      ]
+    },
+    {
+      "at": "2026-12-21T21:01:03Z",
+      "stage": "codeReview",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'codeReview' iniciada via sdd/scripts/control.py start"
       ]
     }
   ]
