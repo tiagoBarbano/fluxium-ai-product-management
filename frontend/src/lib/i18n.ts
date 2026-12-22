@@ -196,6 +196,8 @@ export const messages: Record<Locale, Record<string, string>> = {
     "okr.signIn": "Entre para visualizar e gerenciar os OKRs do workspace.",
     "okr.noWorkspace": "Nenhum workspace está configurado para esta sessão.",
     "okr.empty": "Nenhum Objective cadastrado neste workspace.",
+    // SDD: REQ-P1-012, AC-P1-013 (F4 — barra de progresso current/target por KR; plano §1.9)
+    "okr.progressUnavailable": "Progresso não disponível",
     "workspace.readyEyebrow": "Próximo passo / Readiness",
     "workspace.openReadiness": "Abrir revisão",
     "workspace.openProposals": "Ver propostas",
@@ -598,6 +600,8 @@ export const messages: Record<Locale, Record<string, string>> = {
     "proposals.pendingCount": "{count} pending",
     // SDD: REQ-P1-008, AC-P1-009 (F5 — visão expandida do Business Plan na Detail)
     "initiative.planExpandedTitle": "Business Plan — expanded view",
+    // SDD: REQ-P1-012, AC-P1-013 (F4 — progresso current/target por KR; plano §1.9)
+    "okr.progressUnavailable": "Progress not available",
   },
 };
 

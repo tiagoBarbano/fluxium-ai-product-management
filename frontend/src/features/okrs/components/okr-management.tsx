@@ -11,6 +11,7 @@ import {
   createObjective,
   listObjectives,
   updateObjective,
+  type KeyResult,
   type Objective,
 } from "@/features/okrs/services/okr-service";
 
@@ -60,6 +61,25 @@ function formFromObjective(objective: Objective): ObjectiveForm {
       unit: result.unit ?? "",
     })),
   };
+}
+
+// SDD: REQ-P1-012, AC-P1-013 (F4 — progresso dos Key Results; plano §1.9/§2.5:
+// deriva client-side a partir de `target`/`current_value` já expostos por
+// `KeyResultResponse`; sem endpoint de agregação e sem histórico/timeline).
+// Regras: `current_value` nulo → 0%; `target` zero ou não numérico → progresso
+// "não disponível" (sem barra); percentual limitado a 100% na exibição.
+type KrProgress = { available: boolean; percent: number };
+
+function krProgress(result: KeyResult): KrProgress {
+  const target = Number(result.target);
+  if (!Number.isFinite(target) || target <= 0) {
+    return { available: false, percent: 0 };
+  }
+  const current = result.current_value === null ? 0 : Number(result.current_value);
+  if (!Number.isFinite(current)) {
+    return { available: false, percent: 0 };
+  }
+  return { available: true, percent: Math.min(100, Math.round((current / target) * 100)) };
 }
 
 function toKeyResultInput(result: KeyResultForm, includeId = false) {
@@ -232,18 +252,47 @@ export function OkrManagement() {
                   {t("okr.edit")}
                 </button>
                 <div className="okr-key-results">
-                  {objective.key_results.map((result) => (
-                    <div key={result.id}>
-                      <span>{result.metric}</span>
-                      <strong>
-                        {result.target}
-                        {result.unit ? ` ${result.unit}` : ""}
-                      </strong>
-                      <small>
-                        {t("okr.until")} {result.due_date}
-                      </small>
-                    </div>
-                  ))}
+                  {objective.key_results.map((result) => {
+                    // SDD: REQ-P1-012, AC-P1-013 (F4 — barra de progresso
+                    // current/target por KR; deriva client-side; plano §1.9).
+                    const progress = krProgress(result);
+                    return (
+                      <div key={result.id}>
+                        <span>{result.metric}</span>
+                        <strong>
+                          {result.target}
+                          {result.unit ? ` ${result.unit}` : ""}
+                        </strong>
+                        <small>
+                          {t("okr.until")} {result.due_date}
+                        </small>
+                        {progress.available ? (
+                          <>
+                            <div
+                              className="kr-progress"
+                              role="progressbar"
+                              aria-valuenow={progress.percent}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                              aria-label={`${result.metric}: ${progress.percent}%`}
+                            >
+                              <span
+                                className="kr-progress-fill"
+                                style={{ width: `${progress.percent}%` }}
+                              />
+                            </div>
+                            <small className="kr-progress-value">
+                              {progress.percent}%
+                            </small>
+                          </>
+                        ) : (
+                          <small className="kr-progress-unavailable">
+                            {t("okr.progressUnavailable")}
+                          </small>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </article>
             ))}

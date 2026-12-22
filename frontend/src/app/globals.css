@@ -39,3 +39,9 @@
 
 /* SDD: REQ-P1-007, AC-P1-008 (F3 — badge de propostas pendentes no item "05" do shell) */
 .sidebar nav a .nav-badge{margin-left:auto;width:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--coral);color:#fff;display:inline-flex;align-items:center;justify-content:center;font:bold 10px Arial}
+
+/* SDD: REQ-P1-012, AC-P1-013 (F4 — barra de progresso current/target por KR
+   na tela de OKR; deriva client-side; plano §1.9). */
+.okr-key-results .kr-progress{grid-column:1/-1;display:block;height:7px;background:#d8dfd9;overflow:hidden;border-top:0;padding:0;margin-top:6px}
+.okr-key-results .kr-progress-fill{display:block;height:100%;background:var(--blue)}
+.okr-key-results .kr-progress-value,.okr-key-results .kr-progress-unavailable{grid-column:1/-1;color:var(--muted);font:10px Arial;white-space:normal}
