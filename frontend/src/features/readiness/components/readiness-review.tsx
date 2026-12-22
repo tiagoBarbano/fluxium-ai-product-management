@@ -440,6 +440,7 @@ function AssessmentResult({
             {Math.round(assessment.confidence * 100)}
             <small>%</small>
           </div>
+          <small className="muted">{t("readiness.confidenceScale")}</small>
           <p>{t("readiness.confidenceDescription")}</p>
           <span className="model-tag">
             {assessment.provider} / {assessment.model}
