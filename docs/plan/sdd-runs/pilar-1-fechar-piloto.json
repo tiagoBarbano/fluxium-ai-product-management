@@ -5,30 +5,36 @@
   "title": "Fechar o piloto: pacote pos-MVP (gestao de membros, notificacoes, BP Detail, mediacao NFR, micro-ajustes)",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-22T14:49:39Z",
-  "updatedAt": "2026-12-22T14:49:46Z",
+  "updatedAt": "2026-12-22T14:49:52Z",
   "artifacts": {
     "specification": "docs/domains/product-management/pilar-1-fechar-piloto/specification.md",
     "analysis": "docs/domains/product-management/pilar-1-fechar-piloto/analysis.md"
   },
   "stages": {
     "specification": {
-      "status": "in_progress",
-      "updatedAt": "2026-12-22T14:49:46Z",
+      "status": "approved",
+      "updatedAt": "2026-12-22T14:49:48Z",
       "reason": "reaberta para clarificacao do micro-ajuste #6 (RN-P1-001) conforme decisao do PO; nova aprovacao humana pendente",
       "evidence": [
-        "reabertura manual registrada com autorizacao do PO na conversa em 2026-12-22 (control.py nao expressa esta transicao com analysis terminal)"
-      ]
+        "commit 8918a36 (specification clarificada: auto-CONVERTED apenas de QUALIFIED) + confirmacao explicita do PO na conversa em 2026-12-22"
+      ],
+      "approver": "tiagoBarbano"
     },
     "analysis": {
-      "status": "not_started",
-      "updatedAt": "2026-12-22T14:49:45Z",
+      "status": "approved",
+      "updatedAt": "2026-12-22T14:49:51Z",
       "reason": "invalidacao por retrabalho: specification clarificada apos a analise (conflito RN-P1-001 resolvido por decisao do PO); reaprovacao pendente apos reabertura da specification",
       "evidence": [
-        "invalidacao manual registrada com autorizacao do PO na conversa em 2026-12-22; approval anterior baseada em commit 5b6ded2 fica invalidada"
-      ]
+        "commit 8918a36 (analysis com conflito RN-P1-001 resolvido na secao 7) + confirmacao explicita do PO na conversa em 2026-12-22"
+      ],
+      "approver": "tiagoBarbano"
     },
     "implementationPlan": {
-      "status": "not_started"
+      "status": "in_progress",
+      "updatedAt": "2026-12-22T14:49:52Z",
+      "evidence": [
+        "etapa 'implementationPlan' iniciada via sdd/scripts/control.py start"
+      ]
     },
     "planValidation": {
       "status": "not_started"
@@ -130,6 +136,66 @@
       "reason": "reabertura para clarificacao do micro-ajuste #6: REQ-P1-010, RN-P1-001, AC-P1-011, 3.1, 9.5, 11 e 15.2 condicionam o auto-CONVERTED a Opportunity em estado QUALIFIED; nova aprovacao humana pendente",
       "evidence": [
         "authorizacao explicita do PO na conversa em 2026-12-22; decisao (b) registrada na secao 9 do discovery brief e na clarificacao da specification"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:49:47Z",
+      "stage": "specification",
+      "from": "in_progress",
+      "to": "awaiting_approval",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'specification' submetida a aprovacao humana via sdd/scripts/control.py request"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:49:48Z",
+      "stage": "specification",
+      "from": "awaiting_approval",
+      "to": "approved",
+      "actor": "agente-sdd",
+      "evidence": [
+        "commit 8918a36 (specification clarificada: auto-CONVERTED apenas de QUALIFIED) + confirmacao explicita do PO na conversa em 2026-12-22"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:49:49Z",
+      "stage": "analysis",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'analysis' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:49:50Z",
+      "stage": "analysis",
+      "from": "in_progress",
+      "to": "awaiting_approval",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'analysis' submetida a aprovacao humana via sdd/scripts/control.py request"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:49:51Z",
+      "stage": "analysis",
+      "from": "awaiting_approval",
+      "to": "approved",
+      "actor": "agente-sdd",
+      "evidence": [
+        "commit 8918a36 (analysis com conflito RN-P1-001 resolvido na secao 7) + confirmacao explicita do PO na conversa em 2026-12-22"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:49:52Z",
+      "stage": "implementationPlan",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'implementationPlan' iniciada via sdd/scripts/control.py start"
       ]
     }
   ]
