@@ -1,4 +1,4 @@
-// SDD: REQ-MVP-006, REQ-MVP-007, REQ-MVP-009, REQ-MVP-012, RN-007, RN-001
+// SDD: REQ-MVP-006, REQ-MVP-007, REQ-MVP-009, REQ-MVP-012, RN-007, RN-001, REQ-P1-008, AC-P1-009
 "use client";
 
 import Link from "next/link";
@@ -299,11 +299,15 @@ export function InitiativeDetail({ initiativeId }: { initiativeId: string }) {
         )}
       </section>
 
+      {/* SDD: REQ-P1-008, AC-P1-009 (F5 — visão expandida do Business Plan na
+          Detail; plano §1.5): conteúdo integral (rationale + cada campo 5W2H
+          com seu texto, incluindo recursos e valores do how_much); versão,
+          link e fluxo de edição no Canvas permanecem inalterados. */}
       <section className="panel">
         <div className="section-heading">
           <div>
             <span className="eyebrow">{t("canvas.planEyebrow")}</span>
-            <h2>{t("initiative.planSummaryTitle")}</h2>
+            <h2>{t("initiative.planExpandedTitle")}</h2>
           </div>
           <Link className="text-link" href={`/initiatives/${initiativeId}/canvas`}>{t("initiative.openCanvas")}</Link>
         </div>

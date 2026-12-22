@@ -223,6 +223,9 @@ export const messages: Record<Locale, Record<string, string>> = {
     "proposals.eyebrow": "Governança / Decisões humanas",
     "proposals.title": "Histórico de propostas",
     "proposals.description": "Consulte e revise propostas da IA em todos os status.",
+    // SDD: REQ-P1-007, AC-P1-008 (F3 — badge no shell e contagem no cabeçalho)
+    "proposals.pendingBadge": "{count} propostas pendentes de decisão",
+    "proposals.pendingCount": "{count} pendentes",
     "proposals.filters": "Filtros de propostas",
     "proposals.filterEyebrow": "Histórico / Governança",
     "proposals.filterTitle": "Encontre propostas por contexto",
@@ -498,6 +501,8 @@ export const messages: Record<Locale, Record<string, string>> = {
     "initiative.hypothesesTitle": "Hipóteses",
     "initiative.noHypotheses": "Nenhuma hipótese registrada.",
     "initiative.planSummaryTitle": "Resumo do plano",
+    // SDD: REQ-P1-008, AC-P1-009 (F5 — visão expandida do Business Plan na Detail)
+    "initiative.planExpandedTitle": "Business Plan — visão expandida",
     "initiative.fiveWFilled": "{filled} de {total} itens 5W2H preenchidos",
     "initiative.noPlan": "Nenhum Business Plan criado. Abra o canvas para criar.",
     "initiative.readinessEyebrow": "Prontidão / Avaliação",
@@ -588,6 +593,11 @@ export const messages: Record<Locale, Record<string, string>> = {
     "role.VIEWER": "Viewer",
     // SDD: REQ-P1-011, AC-P1-012 (filtro de recursos da auditoria)
     "audit.proposal": "Proposal",
+    // SDD: REQ-P1-007, AC-P1-008 (F3 — badge no shell e contagem no cabeçalho)
+    "proposals.pendingBadge": "{count} proposals pending your decision",
+    "proposals.pendingCount": "{count} pending",
+    // SDD: REQ-P1-008, AC-P1-009 (F5 — visão expandida do Business Plan na Detail)
+    "initiative.planExpandedTitle": "Business Plan — expanded view",
   },
 };
 

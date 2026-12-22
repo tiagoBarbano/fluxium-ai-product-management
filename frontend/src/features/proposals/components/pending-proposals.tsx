@@ -1,10 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useI18n } from "@/components/i18n-provider";
 import type { Proposal, ReadinessAssessment } from "@/types/api";
 import { approveProposal, getReadinessAssessment, listFilteredProposals, rejectProposal } from "@/features/readiness/services/readiness-service";
+// SDD: REQ-P1-007, AC-P1-008 (F3 — contagem de pendências no cabeçalho e
+// revalidação do store após decisão; plano §1.4/§5.2)
+import { canApprove } from "@/lib/authorization";
+import {
+  emptyPendingSubscribe,
+  getPendingProposalsCount,
+  getPendingProposalsServerSnapshot,
+  refreshPendingCount,
+  subscribePendingProposals,
+} from "@/features/proposals/services/pending-proposals-store";
 import { getInitiative, listInitiatives, type Initiative } from "@/features/initiatives/services/initiative-service";
 import { listOpportunities, type Opportunity } from "@/features/opportunities/services/opportunity-service";
 import { listProducts, type Product } from "@/features/products/services/product-service";
@@ -16,6 +26,14 @@ export function PendingProposals() {
   const { t, locale } = useI18n();
   const session = getSession();
   const hasSession = Boolean(session);
+  // SDD: REQ-P1-007, AC-P1-008 — contagem visível apenas a papéis autorizados
+  // a decidir (RN-001: ADMIN/PRODUCT_MANAGER; plano §1.4 "Gating").
+  const canDecideProposals = canApprove(session?.roles);
+  const pendingProposalsCount = useSyncExternalStore(
+    canDecideProposals ? subscribePendingProposals : emptyPendingSubscribe,
+    getPendingProposalsCount,
+    getPendingProposalsServerSnapshot,
+  );
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [error, setError] = useState<string | null>(hasSession ? null : t("proposals.signIn"));
   const [loading, setLoading] = useState(hasSession);
@@ -92,6 +110,8 @@ export function PendingProposals() {
     try {
       await approveProposal(proposalId);
       setProposals((current) => current.filter((proposal) => proposal.id !== proposalId));
+      // SDD: REQ-P1-007 — revalida a contagem de pendências após a decisão.
+      refreshPendingCount();
     } catch (requestError) {
       setActionError(requestError instanceof Error ? requestError.message : t("error.request"));
     } finally {
@@ -122,6 +142,8 @@ export function PendingProposals() {
       setProposals((current) => current.filter((proposal) => proposal.id !== proposalId));
       setRejectionProposalId(null);
       setRejectionReason("");
+      // SDD: REQ-P1-007 — revalida a contagem de pendências após a decisão.
+      refreshPendingCount();
     } catch (requestError) {
       setActionError(requestError instanceof Error ? requestError.message : t("error.request"));
     } finally {
@@ -137,6 +159,10 @@ export function PendingProposals() {
           <h1>{t("proposals.title")}</h1>
           <p>{t("proposals.description")}</p>
         </div>
+        {/* SDD: REQ-P1-007, AC-P1-008 — contagem de pendências no cabeçalho (gating canApprove). */}
+        {canDecideProposals && pendingProposalsCount !== null ? (
+          <span className="pill pending">{t("proposals.pendingCount", { count: pendingProposalsCount })}</span>
+        ) : null}
       </section>
       {loading && <div className="panel muted">{t("proposals.loading")}</div>}
       {error && <div className="error-box" role="alert">{error} <Link className="text-link" href="/login">{t("shell.signIn")} →</Link></div>}

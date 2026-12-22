@@ -4,8 +4,15 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { useI18n } from "@/components/i18n-provider";
-import { canManageMembers } from "@/lib/authorization";
+import { canApprove, canManageMembers } from "@/lib/authorization";
 import { clearSession, getSession } from "@/features/auth/services/auth-service";
+// SDD: REQ-P1-007, AC-P1-008 (F3 — badge de propostas pendentes no shell; plano §1.4/§5.2)
+import {
+  emptyPendingSubscribe,
+  getPendingProposalsCount,
+  getPendingProposalsServerSnapshot,
+  subscribePendingProposals,
+} from "@/features/proposals/services/pending-proposals-store";
 
 const navItems = [
   { href: "/", label: "nav.overview", icon: "◌" },
@@ -27,6 +34,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const session = useSyncExternalStore(() => () => undefined, getSession, () => null);
+  // SDD: REQ-P1-007, AC-P1-008 — contagem de PENDING visível apenas a papéis
+  // autorizados a decidir (RN-001: ADMIN/PRODUCT_MANAGER; plano §1.4 "Gating").
+  const canDecideProposals = canApprove(session?.roles);
+  const pendingProposalsCount = useSyncExternalStore(
+    canDecideProposals ? subscribePendingProposals : emptyPendingSubscribe,
+    getPendingProposalsCount,
+    getPendingProposalsServerSnapshot,
+  );
   const { t } = useI18n();
   const sidebarCollapsed = useSyncExternalStore(subscribeSidebar, getSidebarSnapshot, getSidebarServerSnapshot);
   const isActive = (href: string) => href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
@@ -58,7 +73,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link className={isActive("/workspace/okrs") ? "is-active" : undefined} aria-current={isActive("/workspace/okrs") ? "page" : undefined} href="/workspace/okrs"><span aria-hidden="true">02</span><span className="nav-label">{t("nav.okrs")}</span></Link>
               <Link className={isActive("/workspace/opportunities") ? "is-active" : undefined} aria-current={isActive("/workspace/opportunities") ? "page" : undefined} href="/workspace/opportunities"><span aria-hidden="true">03</span><span className="nav-label">{t("workspace.opportunityTitle")}</span></Link>
               <Link className={isActive("/workspace/initiatives") ? "is-active" : undefined} aria-current={isActive("/workspace/initiatives") ? "page" : undefined} href="/workspace/initiatives"><span aria-hidden="true">04</span><span className="nav-label">{t("workspace.initiativeTitle")}</span></Link>
-              <Link className={isActive("/proposals") || pathname.startsWith("/initiatives/") ? "is-active" : undefined} aria-current={isActive("/proposals") || pathname.startsWith("/initiatives/") ? "page" : undefined} href="/proposals"><span aria-hidden="true">05</span><span className="nav-label">{t("nav.proposals")}</span></Link>
+              {/* SDD: REQ-P1-007, AC-P1-008 (F3 — badge de pendências no item "05"; gating canApprove; plano §1.4) */}
+              <Link className={isActive("/proposals") || pathname.startsWith("/initiatives/") ? "is-active" : undefined} aria-current={isActive("/proposals") || pathname.startsWith("/initiatives/") ? "page" : undefined} href="/proposals"><span aria-hidden="true">05</span><span className="nav-label">{t("nav.proposals")}</span>{canDecideProposals && pendingProposalsCount !== null && pendingProposalsCount > 0 ? <span className="nav-badge" title={t("proposals.pendingBadge", { count: pendingProposalsCount })}>{pendingProposalsCount}</span> : null}</Link>
             </div>
           </div>
           <Link className={isActive(navItems[1].href) ? "is-active" : undefined} aria-current={isActive(navItems[1].href) ? "page" : undefined} href={navItems[1].href}><span aria-hidden="true">{navItems[1].icon}</span><span className="nav-label">{t(navItems[1].label)}</span></Link>

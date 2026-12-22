@@ -36,3 +36,6 @@
 
 /* SDD: REQ-P1-001..REQ-P1-004 (F1 — selects de papel na gestão de membros) */
 .creation-form select,td select{border:1px solid var(--line);background:#fbfcf9;color:var(--ink);padding:9px 10px;font:12px Arial;outline-color:var(--coral)}.admin-panel .notice-box{margin:17px 25px 0}
+
+/* SDD: REQ-P1-007, AC-P1-008 (F3 — badge de propostas pendentes no item "05" do shell) */
+.sidebar nav a .nav-badge{margin-left:auto;width:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--coral);color:#fff;display:inline-flex;align-items:center;justify-content:center;font:bold 10px Arial}
