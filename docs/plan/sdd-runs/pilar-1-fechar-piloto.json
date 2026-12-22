@@ -5,7 +5,7 @@
   "title": "Fechar o piloto: pacote pos-MVP (gestao de membros, notificacoes, BP Detail, mediacao NFR, micro-ajustes)",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-22T14:49:39Z",
-  "updatedAt": "2026-12-22T14:50:02Z",
+  "updatedAt": "2026-12-22T14:50:04Z",
   "artifacts": {
     "specification": "docs/domains/product-management/pilar-1-fechar-piloto/specification.md",
     "analysis": "docs/domains/product-management/pilar-1-fechar-piloto/analysis.md",
@@ -62,14 +62,18 @@
       ]
     },
     "traceability": {
-      "status": "in_progress",
-      "updatedAt": "2026-12-22T14:50:02Z",
+      "status": "completed",
+      "updatedAt": "2026-12-22T14:50:03Z",
       "evidence": [
-        "etapa 'traceability' iniciada via sdd/scripts/control.py start"
+        "commit 625ddfb (docs/domains/product-management/pilar-1-fechar-piloto/traceability.md) + confirmacao explicita do PO na conversa em 2026-12-22; matriz REQ/AC/RN/NFR com codigo e testes; 7 lacunas registradas"
       ]
     },
     "codeReview": {
-      "status": "not_started"
+      "status": "in_progress",
+      "updatedAt": "2026-12-22T14:50:04Z",
+      "evidence": [
+        "etapa 'codeReview' iniciada via sdd/scripts/control.py start"
+      ]
     },
     "deployment": {
       "status": "not_started"
@@ -316,6 +320,26 @@
       "actor": "agente-sdd",
       "evidence": [
         "etapa 'traceability' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:50:03Z",
+      "stage": "traceability",
+      "from": "in_progress",
+      "to": "completed",
+      "actor": "orquestrador",
+      "evidence": [
+        "commit 625ddfb (docs/domains/product-management/pilar-1-fechar-piloto/traceability.md) + confirmacao explicita do PO na conversa em 2026-12-22; matriz REQ/AC/RN/NFR com codigo e testes; 7 lacunas registradas"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:50:04Z",
+      "stage": "codeReview",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'codeReview' iniciada via sdd/scripts/control.py start"
       ]
     }
   ]
