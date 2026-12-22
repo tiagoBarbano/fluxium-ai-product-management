@@ -5,7 +5,7 @@
   "title": "Fechar o piloto: pacote pos-MVP (gestao de membros, notificacoes, BP Detail, mediacao NFR, micro-ajustes)",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-22T14:49:39Z",
-  "updatedAt": "2026-12-22T14:49:53Z",
+  "updatedAt": "2026-12-22T14:49:55Z",
   "artifacts": {
     "specification": "docs/domains/product-management/pilar-1-fechar-piloto/specification.md",
     "analysis": "docs/domains/product-management/pilar-1-fechar-piloto/analysis.md",
@@ -31,14 +31,19 @@
       "approver": "tiagoBarbano"
     },
     "implementationPlan": {
-      "status": "awaiting_approval",
-      "updatedAt": "2026-12-22T14:49:53Z",
+      "status": "approved",
+      "updatedAt": "2026-12-22T14:49:54Z",
       "evidence": [
-        "etapa 'implementationPlan' submetida a aprovacao humana via sdd/scripts/control.py request"
-      ]
+        "commit 2494b4e (docs/domains/product-management/pilar-1-fechar-piloto/implementation-plan.md) + confirmacao explicita do PO na conversa em 2026-12-22"
+      ],
+      "approver": "tiagoBarbano"
     },
     "planValidation": {
-      "status": "not_started"
+      "status": "in_progress",
+      "updatedAt": "2026-12-22T14:49:55Z",
+      "evidence": [
+        "etapa 'planValidation' iniciada via sdd/scripts/control.py start"
+      ]
     },
     "implementation": {
       "status": "not_started"
@@ -207,6 +212,26 @@
       "actor": "agente-sdd",
       "evidence": [
         "etapa 'implementationPlan' submetida a aprovacao humana via sdd/scripts/control.py request"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:49:54Z",
+      "stage": "implementationPlan",
+      "from": "awaiting_approval",
+      "to": "approved",
+      "actor": "agente-sdd",
+      "evidence": [
+        "commit 2494b4e (docs/domains/product-management/pilar-1-fechar-piloto/implementation-plan.md) + confirmacao explicita do PO na conversa em 2026-12-22"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:49:55Z",
+      "stage": "planValidation",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'planValidation' iniciada via sdd/scripts/control.py start"
       ]
     }
   ]
