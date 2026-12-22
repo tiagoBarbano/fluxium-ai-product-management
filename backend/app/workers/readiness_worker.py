@@ -3,12 +3,15 @@ import asyncio
 import os
 from uuid import uuid4
 
+from ..config.settings import get_settings
 from ..database.mongo import get_database
 from ..features.ai_gateway.providers.ollama import OllamaProvider
 from ..features.ai_gateway.service import AIGatewayService
 from ..features.readiness.async_service import ReadinessAssessmentJobService
 from ..features.readiness.repository import MongoReadinessAssessmentRepository
 from ..features.readiness.service import ReadinessAssessmentService
+from ..shared.audit.repository import MongoAuditRepository
+from ..shared.audit.service import AuditService
 from ..shared.jobs import AsyncJobStore, JobService, RedisJobStore
 
 
@@ -98,12 +101,17 @@ async def run_forever(
 
 def build_service(store: AsyncJobStore) -> ReadinessAssessmentJobService:
     """Build production dependencies; callers and tests may inject their own service."""
+    # SDD: REQ-MVP-007, REQ-MVP-009, RN-003 — o caminho de job usa os mesmos
+    # pesos configuráveis e auditoria do caminho síncrono (spec 18.1.2).
     database = get_database()
+    settings = get_settings()
     return ReadinessAssessmentJobService(
         JobService(store),
         store,
         ReadinessAssessmentService(
-            MongoReadinessAssessmentRepository(database["assessments"], database["initiatives"])
+            MongoReadinessAssessmentRepository(database["assessments"], database["initiatives"]),
+            weights=settings.effective_readiness_dimension_weights,
+            audit=AuditService(MongoAuditRepository(database["audit_events"])),
         ),
         AIGatewayService(OllamaProvider()),
     )

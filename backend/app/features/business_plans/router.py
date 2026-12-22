@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Path
 
 from ...database.mongo import get_database
+from ...shared.audit.repository import MongoAuditRepository
+from ...shared.audit.service import AuditService
 from ...shared.auth import IdentityClaims, UserRole
 from ...shared.auth.authorization import require_roles
 from .domain.entities import BusinessPlanVersionConflict
@@ -21,8 +23,12 @@ read_roles = require_roles(UserRole.ADMIN, UserRole.PRODUCT_MANAGER, UserRole.CO
 
 
 def get_business_plan_service() -> BusinessPlanService:
+    # SDD: REQ-MVP-012 — 5W2H versionado e auditável (AC-MVP-012).
     database = get_database()
-    return BusinessPlanService(MongoBusinessPlanRepository(database["business_plans"], database["initiatives"]))
+    return BusinessPlanService(
+        MongoBusinessPlanRepository(database["business_plans"], database["initiatives"]),
+        audit=AuditService(MongoAuditRepository(database["audit_events"])),
+    )
 
 
 @router.get("/initiatives/{initiative_id}/business-plan", response_model=BusinessPlanResponse)
@@ -52,7 +58,13 @@ async def update_business_plan(
 ) -> BusinessPlanResponse:
     try:
         return BusinessPlanResponse.from_entity(
-            await service.update(initiative_id, request, principal.tenant_id, set(principal.workspace_ids))
+            await service.update(
+                initiative_id,
+                request,
+                principal.tenant_id,
+                set(principal.workspace_ids),
+                principal.subject,
+            )
         )
     except BusinessPlanInitiativeNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
