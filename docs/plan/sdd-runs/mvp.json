@@ -5,7 +5,7 @@
   "title": "Fluxium AI Product Management MVP",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-21T21:00:45Z",
-  "updatedAt": "2026-12-21T21:00:59Z",
+  "updatedAt": "2026-12-21T21:01:00Z",
   "artifacts": {
     "specification": "docs/domains/product-management/mvp/specification.md",
     "analysis": "docs/domains/product-management/mvp/analysis.md",
@@ -54,11 +54,12 @@
       "approver": "tiagoBarbano"
     },
     "testing": {
-      "status": "in_progress",
-      "updatedAt": "2026-12-21T21:00:59Z",
+      "status": "completed",
+      "updatedAt": "2026-12-21T21:01:00Z",
       "evidence": [
-        "etapa 'testing' iniciada via sdd/scripts/control.py start"
-      ]
+        "Aprovacao humana registrada na conversa OpenCode em 2026-12-21; evidencias de teste em docs/domains/product-management/mvp/testing-evidence.md no commit 369684c; testes: 193 unitarios, 10 integracao, 12 E2E"
+      ],
+      "approver": "tiagoBarbano"
     },
     "traceability": {
       "status": "not_started"
@@ -219,6 +220,16 @@
       "actor": "agente-sdd",
       "evidence": [
         "etapa 'testing' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-21T21:01:00Z",
+      "stage": "testing",
+      "from": "in_progress",
+      "to": "completed",
+      "actor": "agente-sdd",
+      "evidence": [
+        "Aprovacao humana registrada na conversa OpenCode em 2026-12-21; evidencias de teste em docs/domains/product-management/mvp/testing-evidence.md no commit 369684c; testes: 193 unitarios, 10 integracao, 12 E2E"
       ]
     }
   ]
