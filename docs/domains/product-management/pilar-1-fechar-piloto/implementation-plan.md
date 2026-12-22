@@ -10,7 +10,9 @@
 >
 > **Run SDD:** `docs/plan/sdd-runs/pilar-1-fechar-piloto.json`
 >
-> **Status:** rascunho
+> **Status:** aprovado no run SDD (`implementationPlan.approved`, 2026-12-22,
+> `tiagoBarbano`); validação independente registrada na seção 9
+> (`planValidation`, 2026-12-22)
 >
 > O plano deriva da Specification aprovada e usa a Analysis como mapa de
 > impactos. Não copia nem cria requisitos; as decisões funcionais aprovadas
@@ -822,3 +824,280 @@ escopo (specification §3.2).
 | Data | Alteração | Autor |
 |------|-----------|-------|
 | 2026-12-22 | Criação do rascunho do plano técnico a partir da Specification aprovada (`REQ-P1-001..012`, `AC-P1-001..013`, `RN-P1-001`, `QO-001..004`) e da Analysis aprovada (mapa de impactos, 9 riscos, alternativas §6); decisões técnicas: reuso do campo `active` + reconsulta no refresh (propagação de papel/desativação), polling do endpoint existente para F3, deriva client-side para F4, k6 para F6 com scripts de índice no deploy; avaliação `sdd-security` posicionada como passo bloqueante pré-F1; nenhum gate criado | sdd-implementation (agente) via sessão orquestradora |
+
+---
+
+## 9. Validação do plano (planValidation, 2026-12-22)
+
+Comparação formal deste plano (artefato comitado em `2494b4e`) com a
+`specification.md` aprovada e com o mapa de impactos da `analysis.md`, conforme
+a Etapa 3 do `sdd/core/lifecycle.md`. Pré-condição confirmada somente leitura
+no run `pilar-1-fechar-piloto`: `implementationPlan` = `approved` (2026-12-22,
+`tiagoBarbano`) e `planValidation` = `in_progress`. Esta validação é
+independente e somente-leitura: **não registra gates, aprovações nem
+transições de run**.
+
+### 9.1 Critérios do lifecycle (Etapa 3)
+
+| Critério | Resultado | Evidência |
+|---|---|---|
+| Todos os requisitos estão cobertos | Sim | §9.2 (REQ-P1-001..012 + RN-P1-001 + NFRs) |
+| Nenhuma funcionalidade extra será implementada | Sim | §9.3 |
+| Nenhuma regra de negócio foi omitida | Sim | §9.4 |
+| Alternativas técnicas e trade-offs relevantes considerados (ou não aplicabilidade justificada) | Sim | §9.5 (as 8 alternativas da analysis §6) |
+| Riscos, limites e mitigações registrados, com lacunas e responsáveis explícitos | Sim | §9.6 (R-01..R-16, limites (i)-(v), QO-001..004) |
+| Critérios de aceite mapeados a testes (verificação adicional da entrega) | Sim | §9.7 (AC-P1-001..013) |
+| Verificação por amostragem contra o código real | Sim | §9.8 (~40 anchors conferidos) |
+| Divergências | Nenhuma bloqueante | §9.9 (3 observações informativas) |
+
+### 9.2 Cobertura requisito → plano → evidência
+
+| Requisito | Cobertura no plano | Evidência |
+|---|---|---|
+| REQ-P1-001 (listagem de membros) | Sim | §1.2 op. 1 (`GET /identity/users?workspace_id`, 403 fora do escopo), §1.10, §1.11 (`MemberResponse`), §1.14 (`list_members_by_workspace`), §1.16 (índice); teste AC-P1-001 (§6) |
+| REQ-P1-002 (criação com papel) | Sim | §1.2 op. 3 (reuso de `POST /identity/users` sem alteração de contrato; 409 duplicidade), §1.10, §1.11; exposição via UI Admin; teste AC-P1-003 |
+| REQ-P1-003 (alteração de papel) | Sim | §1.2 op. 2 (`PATCH` auditada), §1.13 (`update_member`), §2.4 (propagação por reconsulta no refresh); teste AC-P1-004 |
+| REQ-P1-004 (desativação) | Sim | §1.2 op. 2 (`active` aceita apenas `false`; sem exclusão física), §2.3/§2.4, R-14 (reativação rejeitada — fora do escopo); teste AC-P1-005 |
+| REQ-P1-005 (extensão aditiva da identidade) | Sim | §1.2 (estrutura de claims inalterada; apenas a fonte dos valores passa a ser o documento no refresh), §1.10 ("Nenhum outro endpoint novo"; contratos existentes inalterados), §1.11 (schemas existentes mantidos), §1.12; não regressão via AC-P1-006/R-08 |
+| REQ-P1-006 (runbook de bootstrap) | Sim | §1.3 (`runbook-bootstrap.md` + `seed_first_admin.py` reutilizando `IdentityService.create_user` e criando Workspace quando necessário), §2.7 (localização); teste AC-P1-007 (walkthrough) |
+| REQ-P1-007 (notificação in-app de pendências) | Sim | §1.4 (polling do endpoint existente `GET /proposals?status=PENDING`, 60 s + focus + revalidação pós-decisão; nenhuma infraestrutura nova), §2.1/§2.2; teste AC-P1-008 |
+| REQ-P1-008 (Business Plan na Detail) | Sim | §1.5 (somente frontend; visão expandida estende o painel-resumo existente; Canvas mantido; REQ-MVP-012 preservado — sem alternativa real, backend já existe e é auditado); teste AC-P1-009 |
+| REQ-P1-009 (medição de NFR-MVP-003) | Sim | §1.6 (k6, 5 cenários, execução sempre em ambiente produtivo — Q7, índices como pré-requisito — achado #5, relatório ao PO sem suavização), §2.6; execução bloqueada por QO-002 (registrado); teste AC-P1-010 |
+| REQ-P1-010 (transição automática CONVERTED) | Sim | §1.7 (somente de `QUALIFIED`; concorrência otimista → 409 sem criar Initiative; evento `opportunity.converted` auditado; RN-007; atualização manual preservada), R-01/R-11; teste AC-P1-011 |
+| REQ-P1-011 (filtro `proposal` na auditoria) | Sim | §1.8 (frontend + i18n; backend já aceita `resource` livre — verificado); teste AC-P1-012 |
+| REQ-P1-012 (progresso dos KRs, condicional) | Sim | §1.9 (ativação somente com QO-004; deriva client-side; sem histórico — D2 fora), §2.5, §7 passo 11, R-06; teste AC-P1-013 |
+| RN-P1-001 (clarificada 2026-12-22) | Sim | §1.7 e R-01: auto-`CONVERTED` apenas de `QUALIFIED`; demais estados mantidos; máquina de estados inalterada |
+| NFR-MVP-001..010 (herdados, sem novos) | Sim | §8 (restrições) e distribuição: 001 (§1.2/§1.4 isolamento), 002 (§1.2/§1.15 auditoria), 003 (§1.6), 005 (§1.3 seed server-side), 006 (§2.3/§2.4), 007 (§1.2), 010 (§6 testes de autorização/isolamento) |
+
+Todos os 12 requisitos funcionais, a regra nova (RN-P1-001) e os NFRs
+aplicáveis estão cobertos; nenhum requisito novo foi criado pelo plano.
+
+### 9.3 Escopo extra
+
+Nenhuma funcionalidade extra será implementada:
+
+- **F4 (REQ-P1-012) tratado corretamente como condicional**: §1.9, §7 passo 11
+  e R-06 — sem confirmação do QO-004 o requisito não é ativado e a não
+  aplicação é registrada na rastreabilidade (consistente com specification
+  §6/§14).
+- **QO-003 fora de escopo**: convites por e-mail e SSO não aparecem como
+  trabalho (§8 registra a questão como aberta, fora do escopo da §3.2 da
+  specification; §1.15 mantém o módulo legacy SMTP não montado).
+- Exclusões explícitas e verificadas no plano: reativação de membro
+  (`active: true` → 422; R-14; specification §11 prevê apenas
+  `ATIVO -> DESATIVADO`); filtro de auditoria para `identity_user` (§1.8 —
+  não aprovado, não será criado); F7 busca/filtros, e-mail (F3-C2) e
+  first-run/auto-registro (specification §3.2); infraestrutura nova de
+  notificação (§1.4/§2.1 — vedada pela specification); endpoint de contagem
+  dedicado (§2.1 — descartado); coleção/modelo explícito de "membro" (§2.3 —
+  descartado).
+- Itens técnicos aditivos coerentes com o escopo aprovado (não são features
+  extras): evento de auditoria `opportunity.converted` (§1.15, alinhado ao
+  princípio de auditabilidade NFR-MVP-002) e `InitiativeConflictError`/409
+  (§1.7, tratamento de erro da concorrência otimista já existente).
+
+### 9.4 Regras de negócio
+
+- **RN-001** preservada: o F3 apenas expõe contagem; o fluxo de aprovação
+  humana não é alterado (§1.4, §8); a visibilidade do badge a
+  ADMIN/PRODUCT_MANAGER é DERIVED de RN-001 (specification §12), implementada
+  via `canApprove` (apresentação; garantia efetiva na API, registrada como
+  limite em §1.4).
+- **RN-002..006**: inalteradas (specification §8 — regras do MVP não são
+  reescritas; §8 do plano registra a restrição).
+- **RN-007**: coberta explicitamente em §1.7 (a transição usa o documento
+  existente via `replace` otimista; nenhum campo apagado) e no teste
+  AC-P1-011.
+- **RN-P1-001 (clarificada)**: refletida corretamente em §1.7/R-01 —
+  transição automática **apenas** de `QUALIFIED`; `NEW`/`DISCOVERY`/
+  `REJECTED`/`CONVERTED` mantêm o estado; a validação da máquina de estados
+  do domínio permanece inalterada; atualização manual preservada. Consistente
+  com specification §6/§8/§15.2 (decisão do PO de 2026-12-22, opção
+  "transicionar somente quando permitido").
+- **NFR-MVP-001..010**: nenhum NFR novo (consistente com specification §7);
+  os aplicáveis estão mapeados (§9.2).
+
+Nenhuma regra de negócio omitida.
+
+### 9.5 Alternativas e trade-offs
+
+As 8 alternativas técnicas levantadas na analysis §6 foram todas resolvidas na
+seção 2 do plano, com trade-offs de complexidade, custo, desempenho,
+escalabilidade e operação:
+
+| Alternativa (analysis §6) | Resolução no plano |
+|---|---|
+| F3 — polling vs SSE/WebSocket | §2.1: polling escolhido (restrição aprovada veda infraestrutura nova); SSE/WebSocket e endpoint dedicado de contagem descartados com justificativa |
+| F3 — ponto de exibição e compartilhamento do dado | §2.2: shell + tela de propostas via store cliente (`useSyncExternalStore`, padrão já usado na sidebar); alternativas (apenas tela; fetch independente) descartadas |
+| F1 — modelagem da situação do membro + local do bloqueio | §2.3: reuso do campo `active` + campos aditivos; verificação por request descartada (contrariaria NFR-MVP-006) |
+| F1 — propagação de papéis | §2.4: reconsulta do documento no refresh escolhida; revogação de refresh tokens e "aceitar TTL e documentar apenas" descartadas (esta última contrariaria REQ-P1-003/004); limite residual (TTL access 7200 s) documentado |
+| F4 — origem do progresso | §2.5: deriva client-side; endpoint de agregação descartado |
+| F6 — instrumento de medição de P95 | §2.6: k6; Prometheus (exige instrumentação inexistente) e logs (rigor baixo) descartados com justificativa |
+| F6 — índices (scripts vs hook de startup) | §2.6 sub-decisão: scripts no deploy (risco aceito pela revisão `mvp` achado #5); hook de startup descartado |
+| F2 — localização/formato do runbook | §2.7: diretório da feature; `docs/workspace/` descartado |
+
+As decisões são técnicas e não promovem preferências a requisitos de produto
+(`sdd/core/lifecycle.md`, Etapa 2). Nenhuma alternativa crítica omitida; REQ-
+P1-008 (F5) não tem alternativa real (API e painel já existem) e o plano
+justifica o escopo somente-frontend.
+
+### 9.6 Riscos, limites e lacunas
+
+- Os **9 riscos da analysis §5** estão todos presentes no §3 do plano
+  (R-01..R-09, correspondência um-a-um), com mitigações atualizadas pelas
+  decisões do plano e responsáveis explícitos. O conflito de severidade alta
+  (RN-P1-001 × máquina de estados) está resolvido por decisão do PO e
+  implementado em §1.7/R-01.
+- O plano acrescenta 7 riscos (R-10..R-16) com mitigação e responsável; R-10
+  declara explicitamente que o guard de código **não é requisito aprovado**
+  (não cria requisito — apenas controle operacional no runbook).
+- **Limites conhecidos aceitos** documentados (§3, itens (i)-(v)): token
+  stateless até expirar; contagem saturada em 100; ordering best-effort da
+  transição automática; leitura de propostas aberta a papéis autenticados
+  (existente); F6 dependente de ambiente produtivo indefinido (QO-002).
+- **Lacunas/decisões pendentes com responsável explícito**: QO-001..004
+  (§8) — todas do Product Owner, com impacto na execução (não no escopo
+  aprovado); avaliação `sdd-security` posicionada como passo bloqueante pré-F1
+  (§7 passo 1; R-02/R-16), conforme recomendação do Reviewer (brief §8).
+- Nenhuma lacuna crítica impede a avaliação dos contratos aprovados; o único
+  bloqueio declarado é a execução de F6 por QO-002, já registrado como tal.
+
+### 9.7 Critérios de aceite → testes
+
+Os 13 critérios de aceite estão mapeados na tabela da seção 6
+(critério → teste → tipo), cobrindo unitários com `TestClient` + fakes,
+integração MongoDB opt-in (`FLUXIUM_RUN_MONGO_INTEGRATION=1`), E2E Playwright
+com mock de API e evidência operacional documental (AC-P1-007, AC-P1-010):
+
+- AC-P1-001..006 → F1 (listagem/isolamento, autorização, criação, papel,
+  desativação, não regressão da superfície de identidade);
+- AC-P1-007 → walkthrough do runbook (evidência documental);
+- AC-P1-008 → store/badge (unitário + E2E, incluindo mock com dois
+  workspaces para isolamento);
+- AC-P1-009 → Detail com BP expandido (E2E, Canvas mantido);
+- AC-P1-010 → plano + relatório de medição com P95 por cenário entregue ao PO
+  (smoke local não substitui a medição produtiva — Q7);
+- AC-P1-011 → auto-CONVERTED apenas de `QUALIFIED` (unitário + integração,
+  incluindo conflito 409 e auditoria);
+- AC-P1-012 → filtro `proposal` (unitário frontend);
+- AC-P1-013 → condicional a QO-004, com caminho de registro de não aplicação
+  na rastreabilidade (consistente com specification §6/§14).
+
+Marcadores `SDD:` planejados em todo código/teste novo e cobertura de não
+regressão transversal declarada (suíte unitária existente + E2E baseline
+`flow-01`..`flow-10`, `overview.spec.ts`, `login.spec.ts` — existência
+confirmada na amostragem §9.8).
+
+### 9.8 Verificação por amostragem contra o código real
+
+Foram conferidos diretamente no repositório (~40 anchors citados pelo plano e
+pela analysis, 2026-12-22); **todos consistentes**:
+
+- **Identidade**: `find_user` filtra `active: True`
+  (`identity_repository.py:87-91`); `create_user` persiste `active: True` e
+  **não** audita (`identity_service.py` não referencia `AuditService` — grep
+  vazio); `refresh_user_oidc_token` reemite a partir do snapshot do documento
+  de refresh sem reconsultar o usuário (`identity_service.py:201-231`,
+  snapshot em `_with_refresh_token`); `_resolve_workspace_ids`/
+  `_validate_workspaces` com `PermissionError` (`:281-290`);
+  `admin_dependency = require_roles(UserRole.ADMIN)` (`identity_router.py:50`);
+  TTL de access 7200 s (`settings.py:34`); índice único de username por
+  tenant (`identity_repository.py:54-59`); `UserResponse`/`CreateUserRequest`
+  sem `active`/`updated_at` (`identity_schemas.py:9-22`); papel não suportado
+  → 401 e Bearer obrigatório (`security.py:59-60,106-111`); rotas de
+  emissão/refresh em `identity_router.py:110-141`.
+- **Opportunity/Initiative**: máquina de estados com `QUALIFIED -> CONVERTED`
+  como única origem de `CONVERTED` (`opportunities/domain/entities.py:69-77`);
+  `touch()` e `replace` com `expected_version` (`:36-38`;
+  `opportunities/repository.py:52-57`); atualização manual via
+  `transition_to(request.status)` (`opportunities/service.py:91-94`);
+  `InitiativeService.create` referencia a Opportunity sem validar estado
+  (`initiatives/service.py:56-99,238-245`) e audita `initiative.created`;
+  construtor com `audit` opcional (`:34-54`); router mapeia
+  `InitiativeReferenceError`→404 e `InitiativeAccessError`→403
+  (`initiatives/router.py:50-56`); os testes existentes de Initiative **não**
+  asserem estado de Opportunity após criação (verificado por busca) —
+  coerente com §1.7.
+- **Propostas/auditoria**: `GET /proposals` com `limit` ≤ 100
+  (`proposals/router.py:52-56`) e leitura aberta a papéis autenticados
+  (`:19-20`); eventos `proposal.approved/rejected` com `resource="proposal"`
+  (`proposals/service.py:245-252`); auditoria aceita `resource` livre
+  (`shared/audit/router.py:25`) com índice composto
+  (`shared/audit/repository.py:53`) e `correlation_id`/`trace_id`
+  (`shared/audit/service.py:36-54`).
+- **OKRs/Business Plan**: `KeyResultResponse` expõe `target: Decimal` e
+  `current_value: Decimal | None` (`okrs/schemas/responses.py:7-15`); a tela
+  de OKR exibe apenas `target`, sem barra de progresso
+  (`okr-management.tsx:234-246`); API de Business Plan com `AuditService`
+  injetado (`business_plans/router.py:28-49`).
+- **Frontend**: item de nav "05" → `/proposals` (`app-shell.tsx:60`) e padrão
+  de store da sidebar (`:13-22`); `canWrite`/`canApprove`
+  (`lib/authorization.ts`); filtro de recursos da auditoria com apenas
+  "todos", `readiness_assessment` e `initiative` (`audit-table.tsx:11`);
+  chaves 5W2H e painel-resumo do BP na Detail
+  (`initiative-detail.tsx:34-42,302-328`); `listPendingProposals` já consumido
+  pelo overview (`readiness-service.ts:24`; `overview-dashboard.tsx:47`);
+  sessão com `roles` em `sessionStorage` (`auth-service.ts:7-9`); **não existe**
+  feature/rota de administração (inventários de `features/` e `app/`
+  conferidos); `frontend/AGENTS.md` alerta breaking changes; helpers
+  `mock-api.ts` e E2E baseline (`flow-01`..`flow-10`, `overview.spec.ts`,
+  `login.spec.ts`) existem.
+- **Operação/infra**: scripts `create_feature_indexes.py` e
+  `create_identity_indexes.py` existem em `backend/scripts/`; `main.py` sem
+  hook de lifespan, com `request_context_middleware` (`:41`) e `/health`
+  (`:60-62`); grep por `prometheus|/metrics` em `backend/app/` **vazio**
+  (confirma analysis §3.7); Prometheus/Grafana/Tempo no compose
+  (`docker/docker-compose.infra.yml:148+`) e `docker/prometheus.yml` sem alvo
+  Fluxium; integração MongoDB opt-in via `FLUXIUM_RUN_MONGO_INTEGRATION`
+  (`test_identity_mongo.py:17-20`); suítes de identidade existentes
+  (`test_identity_router.py`, `test_identity_service.py`, `test_auth.py`,
+  `test_identity_mongo.py`, `test_oidc_rs256.py`) existem.
+
+Nenhuma inconsistência entre os anchors citados e o código foi encontrada. O
+plano está vinculada ao commit `2494b4e` (artefato do run) e a árvore estava
+limpa sobre este arquivo no momento da validação.
+
+### 9.9 Divergências encontradas
+
+**Nenhuma divergência bloqueante ou de severidade média.** Observações
+informativas (não exigem alteração deste plano):
+
+1. **Informativa** — A analysis §3.1 afirma que "hoje não existe bloqueio de
+   acesso para usuário desativado"; o plano refina (verificado no código,
+   §1.2): o bloqueio de **login** já existe via filtro `active` em `find_user`
+   — a lacuna real está no caminho de **refresh** (snapshot). O refinamento é
+   correto, fortalece REQ-P1-004 e está declarado no próprio plano como
+   "refinamento verificado sobre a analysis §3.1". Sem ação.
+2. **Informativa** — O run registra `specification`/`analysis`/`implementationPlan`
+   como `approved` (com evidência), mas os campos `reason` mencionam
+   "reaprovação pendente" e os cabeçalhos/§8 deste plano e da specification
+   ainda descrevem o estado de rascunho/aguardando aprovação do momento de
+   redação.
+   Conforme `AGENTS.md`, o run é canônico; esta validação considerou
+   `implementationPlan.approved` conforme o run. Ajuste de redação dos
+   documentos é atribuição do orquestrador, fora do escopo desta etapa.
+3. **Informativa** — `identity_refresh_token_ttl_seconds` tem default `0`
+   (`settings.py:35`): a decisão "reconsulta no refresh" (§2.4) só produz
+   efeito quando o refresh estiver habilitado; a documentação do limite
+   residual (R-03/runbook) deve cobrir essa configuração. Nenhuma contradição
+   com a specification.
+
+### 9.10 Conclusão
+
+**Apto** para prosseguimento da etapa `planValidation`: todos os critérios da
+Etapa 3 do lifecycle foram confirmados, não há inconsistências que interrompam
+a implementação (`sdd/core/lifecycle.md`: "Caso exista qualquer inconsistência,
+interrompa a implementação" — nenhuma foi encontrada) e este plano está
+alinhado à Specification aprovada e ao mapa de impactos da Analysis.
+
+Próximo passo (atribuição do orquestrador/humano, **não** executado por esta
+validação): vincular esta seção como evidência e submeter `planValidation` a
+pedido de aprovação humana (`sdd/scripts/control.py request
+pilar-1-fechar-piloto planValidation`); somente confirmação humana autoriza
+`planValidation.approved`. Esta seção não registra gate, aprovação nem
+transição de run.
+
+> Validador: agente de validação independente do plano (sdd-quality-audit),
+> 2026-12-22 — leitura de: `AGENTS.md`, `sdd/docs/ai/instructions.md`,
+> `sdd/core/lifecycle.md` (Etapa 3), specification, analysis, este plano,
+> precedente `mvp/implementation-plan.md` §18 e amostragem direta do código.
