@@ -113,14 +113,17 @@ consolidada (questão em aberto da specification §18, resolvida nesta etapa):
 - [x] Documentação atualizada — specification §19 preenchida nesta etapa;
   plano §19/§20; `testing-evidence.md`; OpenAPI gerado pelo FastAPI
   (44 paths, 70 schemas) e revisado junto aos contratos implementados.
-- [ ] Revisão independente pré-PR realizada em contexto novo — pertence à
-  etapa `codeReview` (lifecycle, Etapa 7); ver seção 4.
+- [x] Revisão independente pré-PR realizada em contexto novo — executada na
+  etapa `codeReview` (lifecycle, Etapa 7): relatório
+  `reviews/mvp-independent-review.md` (sem BLOCKER; achados REQUIRED/RISK
+  tratados ou agendados — ver adendo da seção 8 do relatório); não substitui a
+  aprovação humana.
 
 ## 4. Justificativas de Não Aplicabilidade / Adiamento
 
 | Item | Justificativa |
 |---|---|
-| Revisão independente pré-PR | Adiada para a etapa `codeReview` do run, conforme lifecycle Etapa 7: o SDD Review Agent será delegado em sessão nova, sem histórico do implementador, e o relatório será registrado como evidência nessa etapa. O relatório não substitui a aprovação humana do PR. |
+| Revisão independente pré-PR | **Resolvida na etapa `codeReview`**: o adiamento registrado nesta etapa foi cumprido — o SDD Review Agent foi delegado em sessão nova, sem histórico do implementador, e o relatório `reviews/mvp-independent-review.md` foi registrado como evidência (commits `49070db` e `abc1aed`, esta última com o adendo de remediação). O relatório não substitui a aprovação humana do PR. |
 | NFR-MVP-003 (P95 ≤ 500 ms) | Validação de desempenho não executada no MVP: a specification marca a meta como "inicial, sujeita a validação", e o ambiente de testes do MVP não inclui infraestrutura de carga. Operação sem IA é síncrona (sem job/provider no caminho); medição real fica para o ciclo do piloto. |
 
 ## 5. Evidências
