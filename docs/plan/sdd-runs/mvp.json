@@ -10,7 +10,8 @@
     "specification": "docs/domains/product-management/mvp/specification.md",
     "analysis": "docs/domains/product-management/mvp/analysis.md",
     "implementationPlan": "docs/domains/product-management/mvp/implementation-plan.md",
-    "traceability": "docs/domains/product-management/mvp/traceability.md"
+    "traceability": "docs/domains/product-management/mvp/traceability.md",
+    "independentReview": "docs/domains/product-management/mvp/reviews/mvp-independent-review.md"
   },
   "stages": {
     "specification": {
