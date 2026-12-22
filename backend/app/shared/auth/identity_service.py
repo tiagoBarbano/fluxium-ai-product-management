@@ -2,12 +2,14 @@ import hashlib
 import hmac
 import secrets
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import uuid4
 
 import jwt
 from pymongo.errors import DuplicateKeyError
 
 from ...config.settings import Settings
+from ...shared.audit.service import AuditService
 from .auth_model import IdentityClaims, UserRole
 from .identity_repository import IdentityRepository, utc_now
 from .oidc import OidcIssuedToken, OidcTokenIssuer
@@ -16,7 +18,9 @@ from .identity_schemas import (
     ConsumerResponse,
     CreateConsumerRequest,
     CreateUserRequest,
+    MemberResponse,
     TokenResponse,
+    UpdateMemberRequest,
     UserResponse,
 )
 
@@ -44,10 +48,18 @@ def _hash_refresh_token(token: str) -> str:
 
 
 class IdentityService:
-    def __init__(self, repository: IdentityRepository, settings: Settings) -> None:
+    def __init__(
+        self,
+        repository: IdentityRepository,
+        settings: Settings,
+        *,
+        # SDD: REQ-P1-002, REQ-P1-003, REQ-P1-004, NFR-MVP-002 (parâmetro aditivo)
+        audit: AuditService | None = None,
+    ) -> None:
         self._repository = repository
         self._settings = settings
         self._token_issuer = OidcTokenIssuer(settings)
+        self._audit = audit
 
     async def create_user(
         self,
@@ -71,7 +83,105 @@ class IdentityService:
             await self._repository.insert_user(document)
         except DuplicateKeyError as exc:
             raise IdentityConflictError("Username already exists") from exc
+        # SDD: REQ-P1-002, NFR-MVP-002; SEC-007 (um evento por workspace; sem material de credencial)
+        await self._record_identity_audit(
+            principal=principal,
+            action="identity.user.created",
+            document=document,
+            workspace_ids=sorted(request.workspace_ids),
+            metadata={"username": document["username"], "roles": document["roles"]},
+        )
         return UserResponse.model_validate(document)
+
+    # SDD: REQ-P1-001, AC-P1-001 (listagem restrita ao workspace do principal; SEC-004: limit)
+    async def list_members(
+        self,
+        workspace_id: str,
+        principal: IdentityClaims,
+        limit: int = 50,
+    ) -> list[MemberResponse]:
+        if workspace_id not in principal.workspace_ids:
+            raise PermissionError("Workspace access denied")
+        documents = await self._repository.list_members_by_workspace(
+            principal.tenant_id,
+            workspace_id,
+            limit,
+        )
+        return [MemberResponse.model_validate(document) for document in documents]
+
+    # SDD: REQ-P1-003, REQ-P1-004, AC-P1-004, AC-P1-005 (auditoria; sem exclusão física)
+    async def update_member(
+        self,
+        user_id: str,
+        request: UpdateMemberRequest,
+        principal: IdentityClaims,
+    ) -> MemberResponse:
+        document = await self._repository.find_member_by_id(user_id, principal.tenant_id)
+        if document is None:
+            raise LookupError("Member not found")
+        member_workspaces = set(document.get("workspace_ids", []))
+        # SEC-005: papel é do usuário (user-global); exige sobreposição de workspace com o principal
+        if not member_workspaces & set(principal.workspace_ids):
+            raise PermissionError("Workspace access denied")
+        updates: dict[str, Any] = {"updated_at": utc_now(), "updated_by": principal.subject}
+        before_roles = list(document.get("roles", []))
+        if request.roles is not None:
+            updates["roles"] = sorted(role.value for role in request.roles)
+        if request.active is False:
+            updates["active"] = False
+        if not await self._repository.update_member(user_id, principal.tenant_id, updates):
+            raise LookupError("Member not found")
+        document.update(updates)
+        affected_workspaces = sorted(member_workspaces & set(principal.workspace_ids))
+        # SDD: REQ-P1-003, NFR-MVP-002; SEC-007 (um evento por workspace afetado; sem credenciais)
+        if request.roles is not None:
+            await self._record_identity_audit(
+                principal=principal,
+                action="identity.user.roles_updated",
+                document=document,
+                workspace_ids=affected_workspaces,
+                metadata={
+                    "username": document["username"],
+                    "roles_before": before_roles,
+                    "roles_after": list(document["roles"]),
+                    "active": document.get("active", True),
+                },
+            )
+        if request.active is False:
+            await self._record_identity_audit(
+                principal=principal,
+                action="identity.user.deactivated",
+                document=document,
+                workspace_ids=affected_workspaces,
+                metadata={
+                    "username": document["username"],
+                    "roles": list(document["roles"]),
+                    "active": False,
+                },
+            )
+        return MemberResponse.model_validate(document)
+
+    async def _record_identity_audit(
+        self,
+        *,
+        principal: IdentityClaims,
+        action: str,
+        document: dict[str, Any],
+        workspace_ids: list[str],
+        metadata: dict[str, Any],
+    ) -> None:
+        if self._audit is None:
+            return
+        for workspace_id in workspace_ids:
+            await self._audit.record(
+                tenant_id=principal.tenant_id,
+                workspace_id=workspace_id,
+                actor=principal.subject,
+                action=action,
+                resource="identity_user",
+                resource_id=document["id"],
+                metadata=dict(metadata),
+            )
 
     async def create_consumer(
         self,
@@ -212,16 +322,21 @@ class IdentityService:
         )
         if document is None:
             raise PermissionError("Invalid or expired refresh token")
+        # SDD: REQ-P1-003, REQ-P1-004, REQ-P1-005, AC-P1-004, AC-P1-005 (plano §2.4);
+        # SEC-008: reconsulta fail-closed, tenant-scoped pelo tenant_id do documento de
+        # refresh; a estrutura dos claims permanece inalterada — apenas a fonte dos
+        # valores passa a ser o documento atual do usuário.
+        user_document = await self._reconsult_user(document)
         issued = self._token_issuer.issue(
             subject=document["subject"],
             tenant_id=document["tenant_id"],
-            workspace_ids=self._resolve_workspace_ids(document["workspace_ids"]),
-            roles=document["roles"],
+            workspace_ids=self._resolve_workspace_ids(user_document["workspace_ids"]),
+            roles=user_document["roles"],
             expires=expires,
             scope=scope,
         )
         response = TokenResponse(access_token=issued.access_token, expires_in_seconds=expires)
-        response = await self._with_refresh_token(response, document, expires)
+        response = await self._with_refresh_token(response, user_document, expires)
         return OidcIssuedToken(
             access_token=issued.access_token,
             id_token=issued.id_token,
@@ -229,6 +344,21 @@ class IdentityService:
             refresh_token=response.refresh_token,
             refresh_expires_in=response.refresh_expires_in_seconds,
         )
+
+    async def _reconsult_user(self, refresh_document: dict[str, Any]) -> dict[str, Any]:
+        # SDD: SEC-008 — fail-closed: usuário ausente ou inativo → mesmo erro de
+        # refresh inválido (401), sem revelar o motivo; lookup tenant-scoped pelo
+        # tenant_id do documento de refresh.
+        subject = refresh_document["subject"]
+        if not subject.startswith("user:"):
+            raise PermissionError("Invalid or expired refresh token")
+        user = await self._repository.find_member_by_id(
+            subject.removeprefix("user:"),
+            refresh_document["tenant_id"],
+        )
+        if user is None or not user.get("active", False):
+            raise PermissionError("Invalid or expired refresh token")
+        return user
 
     async def _with_refresh_token(
         self,

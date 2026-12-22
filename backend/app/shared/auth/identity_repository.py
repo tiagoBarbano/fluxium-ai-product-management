@@ -39,6 +39,23 @@ class IdentityRepository(Protocol):
     ) -> dict[str, Any] | None:
         ...
 
+    # SDD: REQ-P1-001, AC-P1-001 (SEC-004: limit obrigatório na listagem)
+    async def list_members_by_workspace(
+        self,
+        tenant_id: str,
+        workspace_id: str,
+        limit: int,
+    ) -> list[dict[str, Any]]:
+        ...
+
+    # SDD: REQ-P1-003, REQ-P1-004; SEC-008 (lookup por id tenant-scoped, inclui inativos)
+    async def find_member_by_id(self, user_id: str, tenant_id: str) -> dict[str, Any] | None:
+        ...
+
+    # SDD: REQ-P1-003, REQ-P1-004 (atualização parcial tenant-scoped; sem exclusão física)
+    async def update_member(self, user_id: str, tenant_id: str, updates: dict[str, Any]) -> bool:
+        ...
+
 
 class MongoIdentityRepository:
     def __init__(
@@ -56,6 +73,11 @@ class MongoIdentityRepository:
             [("tenant_id", ASCENDING), ("username", ASCENDING)],
             unique=True,
             name="uq_identity_users_tenant_username",
+        )
+        # SDD: REQ-P1-001, AC-P1-001 (suporte à listagem de membros; plano §1.16)
+        await self._users.create_index(
+            [("tenant_id", ASCENDING), ("workspace_ids", ASCENDING)],
+            name="ix_identity_users_tenant_workspace_ids",
         )
         await self._consumers.create_index(
             [("tenant_id", ASCENDING), ("name", ASCENDING)],
@@ -143,6 +165,32 @@ class MongoIdentityRepository:
             {"$set": {"used_at": now}},
             return_document=ReturnDocument.BEFORE,
         )
+
+    # SDD: REQ-P1-001, AC-P1-001 (SEC-004: limit; inclui membros inativos)
+    async def list_members_by_workspace(
+        self,
+        tenant_id: str,
+        workspace_id: str,
+        limit: int,
+    ) -> list[dict[str, Any]]:
+        cursor = (
+            self._users.find({"tenant_id": tenant_id, "workspace_ids": workspace_id})
+            .sort([("created_at", ASCENDING), ("username", ASCENDING)])
+            .limit(limit)
+        )
+        return [document async for document in cursor]
+
+    # SDD: REQ-P1-003, REQ-P1-004; SEC-008 (tenant-scoped pelo tenant_id; inclui inativos)
+    async def find_member_by_id(self, user_id: str, tenant_id: str) -> dict[str, Any] | None:
+        return await self._users.find_one({"id": user_id, "tenant_id": tenant_id})
+
+    # SDD: REQ-P1-003, REQ-P1-004 (atualização parcial; sem exclusão física — AC-P1-005)
+    async def update_member(self, user_id: str, tenant_id: str, updates: dict[str, Any]) -> bool:
+        result = await self._users.update_one(
+            {"id": user_id, "tenant_id": tenant_id},
+            {"$set": updates},
+        )
+        return result.matched_count == 1
 
 
 def utc_now() -> datetime:

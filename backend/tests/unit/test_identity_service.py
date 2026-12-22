@@ -18,6 +18,33 @@ class FakeIdentityRepository:
     async def insert_user(self, document):
         self.users.append(document)
 
+    # SDD: REQ-P1-001 (fake alinhado ao Protocol IdentityRepository)
+    async def list_members_by_workspace(self, tenant_id, workspace_id, limit):
+        return [
+            user
+            for user in self.users
+            if user["tenant_id"] == tenant_id and workspace_id in user["workspace_ids"]
+        ][:limit]
+
+    # SDD: REQ-P1-003, REQ-P1-004; SEC-008 (fake tenant-scoped, inclui inativos)
+    async def find_member_by_id(self, user_id, tenant_id):
+        return next(
+            (
+                user
+                for user in self.users
+                if user["id"] == user_id and user["tenant_id"] == tenant_id
+            ),
+            None,
+        )
+
+    # SDD: REQ-P1-003, REQ-P1-004 (fake tenant-scoped)
+    async def update_member(self, user_id, tenant_id, updates):
+        user = await self.find_member_by_id(user_id, tenant_id)
+        if user is None:
+            return False
+        user.update(updates)
+        return True
+
     async def insert_consumer(self, document):
         self.consumers.append(document)
 

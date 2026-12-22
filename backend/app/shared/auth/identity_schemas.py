@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .auth_model import UserRole
 
@@ -20,6 +20,33 @@ class UserResponse(BaseModel):
     roles: set[UserRole]
     workspace_ids: set[str]
     created_at: datetime
+
+
+# SDD: REQ-P1-001, AC-P1-001
+class MemberResponse(BaseModel):
+    id: str
+    username: str
+    roles: set[UserRole]
+    workspace_ids: set[str]
+    active: bool
+    created_at: datetime
+    updated_at: datetime | None = None
+
+
+# SDD: REQ-P1-003, REQ-P1-004, AC-P1-004, AC-P1-005 (R-14: reativação fora do escopo)
+class UpdateMemberRequest(BaseModel):
+    roles: set[UserRole] | None = None
+    active: bool | None = None
+
+    @model_validator(mode="after")
+    def _validate_update_payload(self) -> "UpdateMemberRequest":
+        if self.roles is None and self.active is None:
+            raise ValueError("At least one field (roles or active) must be provided")
+        if self.roles is not None and not self.roles:
+            raise ValueError("roles must not be empty")
+        if self.active is True:
+            raise ValueError("Reactivation is not supported; active must be false")
+        return self
 
 
 class CreateConsumerRequest(BaseModel):

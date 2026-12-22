@@ -1,7 +1,7 @@
 import base64
 from urllib.parse import parse_qs
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, status
 
 from .auth_model import IdentityClaims, UserRole
 from .authorization import require_roles
@@ -12,10 +12,12 @@ from .identity_schemas import (
     ConsumerTokenRequest,
     CreateConsumerRequest,
     CreateUserRequest,
+    MemberResponse,
     OidcDiscoveryResponse,
     OidcTokenResponse,
     RefreshTokenRequest,
     TokenResponse,
+    UpdateMemberRequest,
     UserTokenRequest,
     UserResponse,
 )
@@ -24,6 +26,8 @@ from .oidc import OidcTokenIssuer
 from .security import get_current_principal
 from ...config.settings import get_settings
 from ...database.mongo import get_database
+from ...shared.audit.repository import MongoAuditRepository
+from ...shared.audit.service import AuditService
 
 
 router = APIRouter(prefix="/identity", tags=["identity"])
@@ -44,10 +48,47 @@ def get_identity_service() -> IdentityProvisioningPort:
         consumers=database["identity_consumers"],
         refresh_tokens=database["identity_refresh_tokens"],
     )
-    return IdentityService(repository, get_settings())
+    # SDD: NFR-MVP-002 (auditoria das operações de identidade; plano §1.2)
+    return IdentityService(
+        repository,
+        get_settings(),
+        audit=AuditService(MongoAuditRepository(database["audit_events"])),
+    )
 
 
 admin_dependency = require_roles(UserRole.ADMIN)
+
+
+# SDD: REQ-P1-001, AC-P1-001, AC-P1-002 (listagem restrita a ADMIN e ao workspace do principal;
+# SEC-004: limit com máximo 200)
+@router.get("/users", response_model=list[MemberResponse])
+async def list_members(
+    workspace_id: str = Query(min_length=1, max_length=100),
+    limit: int = Query(default=50, ge=1, le=200),
+    principal: IdentityClaims = Depends(admin_dependency),
+    service: IdentityProvisioningPort = Depends(get_identity_service),
+) -> list[MemberResponse]:
+    try:
+        return await service.list_members(workspace_id, principal, limit)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+# SDD: REQ-P1-003, REQ-P1-004, AC-P1-002, AC-P1-004, AC-P1-005 (atualização parcial de
+# papel/situação; sem exclusão física)
+@router.patch("/users/{user_id}", response_model=MemberResponse)
+async def update_member(
+    user_id: str = Path(min_length=1, max_length=100),
+    request: UpdateMemberRequest = ...,
+    principal: IdentityClaims = Depends(admin_dependency),
+    service: IdentityProvisioningPort = Depends(get_identity_service),
+) -> MemberResponse:
+    try:
+        return await service.update_member(user_id, request, principal)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
 
 
 @router.post("/users", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
