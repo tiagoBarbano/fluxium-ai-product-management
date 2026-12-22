@@ -5,10 +5,11 @@
   "title": "Fechar o piloto: pacote pos-MVP (gestao de membros, notificacoes, BP Detail, mediacao NFR, micro-ajustes)",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-22T14:49:39Z",
-  "updatedAt": "2026-12-22T14:49:52Z",
+  "updatedAt": "2026-12-22T14:49:53Z",
   "artifacts": {
     "specification": "docs/domains/product-management/pilar-1-fechar-piloto/specification.md",
-    "analysis": "docs/domains/product-management/pilar-1-fechar-piloto/analysis.md"
+    "analysis": "docs/domains/product-management/pilar-1-fechar-piloto/analysis.md",
+    "implementationPlan": "docs/domains/product-management/pilar-1-fechar-piloto/implementation-plan.md"
   },
   "stages": {
     "specification": {
@@ -30,10 +31,10 @@
       "approver": "tiagoBarbano"
     },
     "implementationPlan": {
-      "status": "in_progress",
-      "updatedAt": "2026-12-22T14:49:52Z",
+      "status": "awaiting_approval",
+      "updatedAt": "2026-12-22T14:49:53Z",
       "evidence": [
-        "etapa 'implementationPlan' iniciada via sdd/scripts/control.py start"
+        "etapa 'implementationPlan' submetida a aprovacao humana via sdd/scripts/control.py request"
       ]
     },
     "planValidation": {
@@ -196,6 +197,16 @@
       "actor": "agente-sdd",
       "evidence": [
         "etapa 'implementationPlan' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-22T14:49:53Z",
+      "stage": "implementationPlan",
+      "from": "in_progress",
+      "to": "awaiting_approval",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'implementationPlan' submetida a aprovacao humana via sdd/scripts/control.py request"
       ]
     }
   ]
