@@ -70,7 +70,7 @@ services:
       FLUXIUM_REDIS_URL: redis://:redis1234@redis:6379/0
       FLUXIUM_OLLAMA_BASE_URL: http://ollama:11434
       FLUXIUM_OLLAMA_MODEL: ${FLUXIUM_OLLAMA_MODEL:-qwen3:4b-instruct}
-      FLUXIUM_READINESS_WORKER_POLL_INTERVAL: 1o
+      FLUXIUM_READINESS_WORKER_POLL_INTERVAL: 10
       FLUXIUM_READINESS_WORKER_LEASE_SECONDS: 300
     depends_on:
       mongo:
@@ -89,13 +89,18 @@ services:
         NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000/api/v1}
     environment:
       NODE_ENV: production
+      # Next.js standalone binda em HOSTNAME; o Docker o define como o ID do
+      # container, o que quebraria o healthcheck (wget localhost:3000).
+      HOSTNAME: 0.0.0.0
     ports:
       - "3000:3000"
     depends_on:
       backend:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "--spider", "--quiet", "http://localhost:3000/login"]
+      # 127.0.0.1 em vez de localhost: o servidor standalone binda apenas IPv4
+      # (0.0.0.0) e o busybox wget resolve localhost para ::1 sem fallback.
+      test: ["CMD", "wget", "--spider", "--quiet", "http://127.0.0.1:3000/login"]
       interval: 10s
       timeout: 5s
       retries: 12
