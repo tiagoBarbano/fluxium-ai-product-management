@@ -11,6 +11,17 @@ class AIGenerationCommand:
     context_version: str
     language: str = "pt-BR"
     manual_content: Any = None
+    # SDD: REQ-AI-011, A-1 (extensão aditiva — default preserva os testes existentes,
+    # NFR-MVP-010); permite a resolução do provedor por tenant no gateway.
+    tenant_id: str = ""
+
+
+# SDD: REQ-AI-010, RN-AI-006, premissa H7 (extensão aditiva — medição de tokens por
+# operação; custo somente com tabela de preços, registrado no passo 6).
+@dataclass(frozen=True, slots=True)
+class ProviderUsage:
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -18,6 +29,8 @@ class ProviderGeneration:
     result: Any
     provider: str
     model: str
+    # SDD: REQ-AI-010 (extensão aditiva — default preserva os testes existentes).
+    usage: ProviderUsage | None = None
 
 
 @dataclass(frozen=True, slots=True)

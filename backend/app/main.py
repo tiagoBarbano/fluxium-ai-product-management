@@ -21,6 +21,7 @@ from .features.business_plans.router import router as business_plans_router
 from .features.readiness.router import router as readiness_router
 from .features.proposals.router import router as proposals_router
 from .features.workspaces.router import router as workspaces_router
+from .features.ai_providers.router import router as ai_providers_router
 from .shared.audit.router import router as audit_router
 
 
@@ -55,6 +56,7 @@ def create_app() -> FastAPI:
     application.include_router(readiness_router, prefix=settings.api_prefix)
     application.include_router(proposals_router, prefix=settings.api_prefix)
     application.include_router(workspaces_router, prefix=settings.api_prefix)
+    application.include_router(ai_providers_router, prefix=settings.api_prefix)
     application.include_router(audit_router, prefix=settings.api_prefix)
 
     @application.get(f"{settings.api_prefix}/health", tags=["health"])

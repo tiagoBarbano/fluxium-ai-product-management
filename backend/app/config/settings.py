@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     redis_url: str = "redis://:redis1234@localhost:6379/0"
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = ""
+    # SDD: REQ-AI-007, NFR-AI-001 (decisão D12) — chave-mestra Fernet da api_key dos
+    # provedores de IA; fora do banco e do compose versionado; sem default (fail-closed).
+    ai_keys_secret: str = ""
     default_workspace_id: str = ""
     identity_jwt_secret: str = ""
     identity_jwt_algorithm: str = "HS256"

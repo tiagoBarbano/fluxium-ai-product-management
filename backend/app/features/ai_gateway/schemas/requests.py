@@ -11,3 +11,6 @@ class AIGenerationRequest(BaseModel):
     context_version: str = Field(min_length=1)
     language: str = Field(default="pt-BR", min_length=2, max_length=20)
     manual_content: Any = None
+    # SDD: REQ-AI-011, A-1 (extensão aditiva — default vazio preserva os contratos
+    # existentes; consumidores preenchem com o tenant do job/requisição no passo 6).
+    tenant_id: str = ""
