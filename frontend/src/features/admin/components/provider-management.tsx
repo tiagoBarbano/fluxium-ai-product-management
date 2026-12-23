@@ -232,8 +232,18 @@ function ProviderRow({
       <td>{provider.active ? t("aiProviders.active") : t("aiProviders.inactive")}</td>
       <td>{provider.in_use ? <span className="context-chip">{t("aiProviders.inUseBadge")}</span> : "-"}</td>
       {/* SDD: REQ-AI-008/NFR-AI-002 — apenas o valor mascarado; a chave em texto
-          claro nunca chega ao frontend nem é renderizada. */}
-      <td><code>{provider.api_key_masked}</code></td>
+          claro nunca chega ao frontend nem é renderizada.
+          SDD: M-2 — ciphertext corrompido/rotacionado: o backend devolve o
+          marcador `unavailable` (AIProviderService.API_KEY_UNAVAILABLE_MARKER)
+          em vez de falhar a listagem inteira; a UI exibe mensagem localizadas em
+          vez do marcador cru. */}
+      <td>
+        {provider.api_key_masked === "unavailable" ? (
+          <span className="muted">{t("aiProviders.apiKeyUnavailable")}</span>
+        ) : (
+          <code>{provider.api_key_masked}</code>
+        )}
+      </td>
       <td>
         <div className="pagination">
           <button className="secondary-button" type="button" disabled={busy || !provider.active} onClick={() => onTestConnection(provider)}>

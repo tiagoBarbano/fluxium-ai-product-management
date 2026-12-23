@@ -743,7 +743,14 @@ export async function installMockApi(
 
     // --- Audit ---
     if (pathname === "/api/v1/audit-events" && method === "GET") {
-      let items = state.auditEvents.filter((item) => item.workspace_id === workspaceId);
+      // SDD: AC-AI-014 (correção M-1) — sem `workspace_id` na query, o backend
+      // opera em modo tenant-scoped (eventos do tenant, incluindo
+      // `workspace_id=""`); o mock reflete essa semântica em vez de filtrar
+      // sempre pelo workspace (o filtro anterior mascarava a lacuna).
+      const workspaceParam = url.searchParams.get("workspace_id");
+      let items = workspaceParam
+        ? state.auditEvents.filter((item) => item.workspace_id === workspaceParam)
+        : [...state.auditEvents];
       const initiativeId = url.searchParams.get("initiative_id");
       // SDD: REQ-P1-011 — filtro por recurso com igualdade exata, como o
       // backend (shared/audit/repository.py: match exato em `resource`).

@@ -19,7 +19,8 @@ class AuditRepository(Protocol):
         self,
         *,
         tenant_id: str,
-        workspace_id: str,
+        # SDD: AC-AI-014 (M-1) — `None` ativa o modo tenant-scoped.
+        workspace_id: str | None,
         limit: int,
         cursor: "AuditEventCursor | None" = None,
         resource: str | None = None,
@@ -90,7 +91,10 @@ class MongoAuditRepository:
         self,
         *,
         tenant_id: str,
-        workspace_id: str,
+        # SDD: AC-AI-014 (M-1) — `None` ativa o modo tenant-scoped: o filtro por
+        # `tenant_id` (sempre presente) é o limite de segurança; sem ele não há
+        # como cruzar tenants.
+        workspace_id: str | None,
         limit: int,
         cursor: AuditEventCursor | None = None,
         resource: str | None = None,
@@ -99,8 +103,9 @@ class MongoAuditRepository:
     ) -> list[AuditEvent]:
         filters: dict[str, object] = {
             "tenant_id": tenant_id,
-            "workspace_id": workspace_id,
         }
+        if workspace_id is not None:
+            filters["workspace_id"] = workspace_id
         if resource is not None:
             filters["resource"] = resource
         if resource_id is not None:

@@ -7,7 +7,11 @@ import httpx
 from ..domain.entities import AIGenerationCommand, ProviderGeneration, ProviderUsage
 from ..errors import AIProviderError, AIProviderTimeoutError
 from ..protocols import CONNECTION_AUTH_FAILED, CONNECTION_OK, CONNECTION_UNAVAILABLE
-from .common import build_generation_prompt, decode_result
+from .common import (
+    build_generation_prompt,
+    decode_result,
+    ensure_connection_endpoint_safe,
+)
 
 ANTHROPIC_VERSION = "2023-06-01"
 # A Messages API exige `max_tokens`; valor padrão conservador para o piloto.
@@ -44,6 +48,16 @@ class AnthropicProvider:
             "max_tokens": DEFAULT_MAX_TOKENS,
             "messages": [{"role": "user", "content": build_generation_prompt(command)}],
         }
+        # SDD: SEC-001(b) (H-1) — o IP RESOLVIDO do endpoint é validado contra a
+        # blocklist metadata/link-local antes da conexão de produção (o adapter
+        # cria o próprio cliente). Com cliente injetado (caminho de teste legado),
+        # a verificação é responsabilidade de quem o injetou.
+        if self._client is None:
+            await ensure_connection_endpoint_safe(
+                self._base_url,
+                provider_name=self.name,
+                manual_content=command.manual_content,
+            )
         client = self._client or httpx.AsyncClient(base_url=self._base_url, timeout=self._timeout)
         try:
             response = await client.post("/v1/messages", json=payload, headers=self._headers())
@@ -86,6 +100,11 @@ class AnthropicProvider:
             "max_tokens": CONNECTION_TEST_MAX_TOKENS,
             "messages": [{"role": "user", "content": "ping"}],
         }
+        # SDD: SEC-001(b) (H-1) — IP resolvido validado antes da conexão de
+        # produção; falha de segurança vira erro tipado (o service mapeia para
+        # "unavailable" sem ecoar detalhes).
+        if self._client is None:
+            await ensure_connection_endpoint_safe(self._base_url, provider_name=self.name)
         client = self._client or httpx.AsyncClient(base_url=self._base_url, timeout=10.0)
         try:
             response = await client.post("/v1/messages", json=payload, headers=self._headers())

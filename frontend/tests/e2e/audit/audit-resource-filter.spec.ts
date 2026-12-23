@@ -66,12 +66,16 @@ test("filtro de recursos da auditoria inclui proposal e exibe apenas eventos de 
 
 // SDD: REQ-AI-013, AC-AI-014 — o filtro de recursos da auditoria inclui
 // `ai_provider` (eventos de gestão de provedores de IA; plano §7 passo 10).
+// SDD: AC-AI-014 (correção M-1) — os eventos de `ai_provider` são gravados pelo
+// backend com `workspace_id=""` (escopo de tenant — `service._record_audit`), e
+// a consulta usa o modo tenant-scoped (sem `workspace_id` na query). O mock
+// anterior filtrava sempre pelo workspace e mascarava essa lacuna.
 test("filtro de recursos da auditoria inclui ai_provider e exibe apenas eventos de provedores", async ({ page }) => {
   seedSession(page, { roles: ["ADMIN"] });
   const api = await installMockApi(page, {
     auditEvents: [
-      auditEvent({ event_id: "evt-1", action: "ai_provider.created", resource: "ai_provider", resource_id: "prv-1" }),
-      auditEvent({ event_id: "evt-2", action: "ai_provider.deactivated", resource: "ai_provider", resource_id: "prv-2" }),
+      auditEvent({ event_id: "evt-1", workspace_id: "", action: "ai_provider.created", resource: "ai_provider", resource_id: "prv-1" }),
+      auditEvent({ event_id: "evt-2", workspace_id: "", action: "ai_provider.deactivated", resource: "ai_provider", resource_id: "prv-2" }),
       auditEvent({ event_id: "evt-3", action: "proposal.approved", resource: "proposal", resource_id: "prp-1" }),
     ],
   });
@@ -83,13 +87,22 @@ test("filtro de recursos da auditoria inclui ai_provider e exibe apenas eventos 
   await expect(resourceFilter).toBeVisible();
   await expect(resourceFilter.getByRole("option", { name: "Provedor de IA" })).toBeAttached();
 
-  // Filtragem envia resource=ai_provider ao backend (AC-AI-014).
+  // Filtragem envia resource=ai_provider ao backend em modo tenant-scoped:
+  // SEM `workspace_id` na query (AC-AI-014/M-1).
   await resourceFilter.selectOption("ai_provider");
   await expect
-    .poll(() => api.urls.some((url) => url.startsWith("GET /api/v1/audit-events") && url.includes("resource=ai_provider")))
+    .poll(() =>
+      api.urls.some(
+        (url) =>
+          url.startsWith("GET /api/v1/audit-events") &&
+          url.includes("resource=ai_provider") &&
+          !url.includes("workspace_id="),
+      ),
+    )
     .toBe(true);
 
-  // Eventos de provedores exibidos; demais recursos filtrados.
+  // Eventos de provedores com `workspace_id=""` exibidos (antes ficavam
+  // mascarados pelo filtro por workspace do mock); demais recursos filtrados.
   await expect(page.getByText("ai_provider.created")).toBeVisible();
   await expect(page.getByText("ai_provider.deactivated")).toBeVisible();
   await expect(page.getByText("proposal.approved")).toHaveCount(0);

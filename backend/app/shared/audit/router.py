@@ -19,7 +19,7 @@ def get_audit_service() -> AuditService:
 
 @router.get("/audit-events", response_model=AuditEventPage)
 async def list_audit_events(
-    workspace_id: str = Query(min_length=1, max_length=100),
+    workspace_id: str | None = Query(default=None, min_length=1, max_length=100),
     limit: int = Query(default=20, ge=1, le=100),
     cursor: str | None = Query(default=None),
     resource: str | None = Query(default=None, min_length=1, max_length=100),
@@ -28,7 +28,12 @@ async def list_audit_events(
     principal: IdentityClaims = Depends(read_roles),
     service: AuditService = Depends(get_audit_service),
 ) -> AuditEventPage:
-    if workspace_id not in principal.workspace_ids:
+    # SDD: AC-AI-014 (correção M-1) — sem `workspace_id`, modo tenant-scoped:
+    # retorna os eventos do tenant dos claims (incluindo os de escopo de tenant,
+    # `workspace_id=""`, como os de `ai_provider`). O escopo é sempre o tenant do
+    # token, nunca parâmetro do cliente; a autorização do modo workspace
+    # permanece inalterada abaixo.
+    if workspace_id is not None and workspace_id not in principal.workspace_ids:
         raise HTTPException(status_code=403, detail="Workspace access denied")
     try:
         return await service.list_page(

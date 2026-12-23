@@ -2,11 +2,16 @@ from dataclasses import FrozenInstanceError
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
+from app.main import create_app
 from app.shared.audit import AuditEventQuery, AuditService
 from app.shared.audit.models import AuditEvent
 from app.shared.audit.repository import AuditEventCursor, MongoAuditRepository
+from app.shared.audit.router import get_audit_service
+from app.shared.auth.auth_model import IdentityClaims, UserRole
+from app.shared.auth.security import get_current_principal
 
 
 class FakeAuditRepository:
@@ -247,3 +252,149 @@ async def test_audit_service_returns_empty_page_without_cursor() -> None:
 
     assert page.items == []
     assert page.next_cursor is None
+
+
+# SDD: AC-AI-014 (correção M-1) — modo tenant-scoped: sem `workspace_id`, o
+# filtro mantém SEMPRE o `tenant_id` dos claims (limite de segurança entre
+# tenants) e omite o filtro de workspace, retornando eventos de todos os
+# workspaces do tenant — inclusive `workspace_id=""` (escopo de tenant, como os
+# eventos de `ai_provider`).
+
+
+@pytest.mark.asyncio
+async def test_mongo_repository_tenant_mode_filters_tenant_only() -> None:
+    collection = FakeCollection()
+    repository = MongoAuditRepository(collection)
+
+    await repository.list_page(
+        tenant_id="tenant-1",
+        workspace_id=None,
+        limit=10,
+    )
+
+    filters, sort, limit = collection.find_calls[0]
+    assert filters == {"tenant_id": "tenant-1"}
+    assert sort == [("created_at", -1), ("event_id", -1)]
+    assert limit == 10
+
+
+@pytest.mark.asyncio
+async def test_mongo_repository_workspace_mode_unchanged_with_tenant_mode_cursor() -> None:
+    # Paginação/cursor idênticos nos dois modos (M-1: validação/paginação não mudam).
+    collection = FakeCollection()
+    repository = MongoAuditRepository(collection)
+    cursor = AuditEventCursor(created_at=datetime(2026, 1, 2, tzinfo=UTC), event_id="event-2")
+
+    await repository.list_page(
+        tenant_id="tenant-1",
+        workspace_id=None,
+        limit=10,
+        cursor=cursor,
+    )
+
+    filters, _, _ = collection.find_calls[0]
+    assert filters["tenant_id"] == "tenant-1"
+    assert "workspace_id" not in filters
+    assert filters["$or"] == [
+        {"created_at": {"$lt": cursor.created_at}},
+        {"created_at": cursor.created_at, "event_id": {"$lt": "event-2"}},
+    ]
+
+
+@pytest.mark.asyncio
+async def test_audit_service_tenant_mode_passes_none_workspace_and_same_pagination() -> None:
+    repository = FakePagedAuditRepository([])
+
+    await AuditService(repository).list_page(
+        tenant_id="tenant-1",
+        workspace_id=None,
+        limit=5,
+    )
+
+    assert repository.calls[0]["workspace_id"] is None
+    assert repository.calls[0]["tenant_id"] == "tenant-1"
+    # Mesma regra de paginação (fetch limit + 1) do modo workspace.
+    assert repository.calls[0]["limit"] == 6
+
+
+def _audit_client(role: UserRole, collection: FakeCollection) -> TestClient:
+    application = create_app()
+    application.dependency_overrides[get_current_principal] = lambda: IdentityClaims(
+        subject="user-1",
+        tenant_id="tenant-1",
+        workspace_ids=frozenset({"workspace-1"}),
+        roles=frozenset({role}),
+    )
+    application.dependency_overrides[get_audit_service] = lambda: AuditService(
+        MongoAuditRepository(collection)
+    )
+    return TestClient(application)
+
+
+# SDD: AC-AI-014 (M-1) — endpoint sem `workspace_id` retorna os eventos do
+# tenant dos claims, incluindo `workspace_id=""`; a autorização do modo workspace
+# permanece inalterada (403 para workspace alheio).
+def test_audit_events_tenant_mode_returns_tenant_events_including_empty_workspace() -> None:
+    collection = FakeCollection()
+    collection.documents = [
+        {
+            "event_id": "ev-1",
+            "tenant_id": "tenant-1",
+            "workspace_id": "",
+            "actor": "admin-1",
+            "action": "ai_provider.created",
+            "resource": "ai_provider",
+            "resource_id": "provider-1",
+            "created_at": datetime(2026, 1, 1, tzinfo=UTC),
+        },
+        {
+            "event_id": "ev-2",
+            "tenant_id": "tenant-1",
+            "workspace_id": "workspace-1",
+            "actor": "admin-1",
+            "action": "UPDATED",
+            "resource": "product",
+            "resource_id": "product-1",
+            "created_at": datetime(2026, 1, 1, tzinfo=UTC),
+        },
+    ]
+    client = _audit_client(UserRole.VIEWER, collection)
+
+    response = client.get("/api/v1/audit-events")
+
+    assert response.status_code == 200
+    items = response.json()["items"]
+    assert [item["event_id"] for item in items] == ["ev-1", "ev-2"]
+    assert items[0]["workspace_id"] == ""
+    # Escopo sempre o tenant dos claims; nenhum filtro de workspace no modo tenant.
+    filters, _, _ = collection.find_calls[0]
+    assert filters == {"tenant_id": "tenant-1"}
+
+
+def test_audit_events_workspace_mode_authorization_unchanged() -> None:
+    collection = FakeCollection()
+    client = _audit_client(UserRole.VIEWER, collection)
+
+    allowed = client.get("/api/v1/audit-events", params={"workspace_id": "workspace-1"})
+    denied = client.get("/api/v1/audit-events", params={"workspace_id": "workspace-2"})
+
+    assert allowed.status_code == 200
+    assert denied.status_code == 403
+    filters, _, _ = collection.find_calls[0]
+    assert filters == {"tenant_id": "tenant-1", "workspace_id": "workspace-1"}
+
+
+def test_audit_events_tenant_mode_never_leaks_other_tenants() -> None:
+    # O limite de segurança do modo tenant é o filtro obrigatório por tenant_id
+    # dos claims — nenhum parâmetro do cliente pode alterá-lo.
+    collection = FakeCollection()
+    client = _audit_client(UserRole.ADMIN, collection)
+
+    response = client.get(
+        "/api/v1/audit-events",
+        params={"resource": "ai_provider", "limit": 5},
+    )
+
+    assert response.status_code == 200
+    filters, _, _ = collection.find_calls[0]
+    assert filters == {"tenant_id": "tenant-1", "resource": "ai_provider"}

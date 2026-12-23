@@ -216,6 +216,8 @@ export const messages: Record<Locale, Record<string, string>> = {
     // SDD: REQ-AI-013, AC-AI-014 (filtro de recurso ai_provider na auditoria; plano §1.9/§7 passo 10)
     "audit.aiProvider": "Provedor de IA",
     "audit.caption": "Eventos de auditoria deste workspace",
+    // SDD: AC-AI-014 (M-1) — legenda do modo tenant-scoped (filtro ai_provider).
+    "audit.captionTenant": "Eventos de auditoria deste tenant",
     "audit.action": "Ação",
     "audit.actor": "Responsável",
     "audit.when": "Quando",
@@ -588,6 +590,9 @@ export const messages: Record<Locale, Record<string, string>> = {
     "aiProviders.newModel": "Modelo",
     "aiProviders.newApiKey": "Chave de API",
     "aiProviders.apiKeyHint": "A chave é obrigatória para todos os tipos. Para Ollama local, o placeholder local-not-required é aceito.",
+    // SDD: M-2 — ciphertext corrompido/rotacionado: marcador do backend exibido
+    // com mensagem localizadas (a listagem não falha mais por linha problemática).
+    "aiProviders.apiKeyUnavailable": "Indisponível (rotação de chave pendente)",
     "aiProviders.create": "Criar provedor",
     "aiProviders.creating": "Criando...",
     "aiProviders.createdFeedback": "Provedor criado.",
@@ -677,6 +682,8 @@ export const messages: Record<Locale, Record<string, string>> = {
     "aiProviders.newModel": "Model",
     "aiProviders.newApiKey": "API key",
     "aiProviders.apiKeyHint": "The key is required for all types. For local Ollama, the placeholder local-not-required is accepted.",
+    // SDD: M-2 — corrupted/rotated ciphertext marker shown with a localized message.
+    "aiProviders.apiKeyUnavailable": "Unavailable (key rotation pending)",
     "aiProviders.create": "Create provider",
     "aiProviders.creating": "Creating...",
     "aiProviders.createdFeedback": "Provider created.",

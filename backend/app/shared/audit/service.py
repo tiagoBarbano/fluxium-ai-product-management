@@ -58,7 +58,9 @@ class AuditService:
         self,
         *,
         tenant_id: str,
-        workspace_id: str,
+        # SDD: AC-AI-014 (M-1) — `None` ativa o modo tenant-scoped (todos os
+        # workspaces do tenant, incluindo `workspace_id=""`).
+        workspace_id: str | None,
         query: AuditEventQuery | None = None,
         limit: int | None = None,
         cursor: str | None = None,

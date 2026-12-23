@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
+from pymongo.errors import DuplicateKeyError
 
 from app.features.ai_gateway.domain.entities import ProviderGeneration
 from app.features.ai_gateway.errors import AIProviderError, AIProviderNotActiveError
@@ -490,3 +491,77 @@ async def test_management_operations_emit_audit_events() -> None:
         assert event["resource"] == "ai_provider"
         assert event["actor"] == "admin-1"
         assert SECRET_API_KEY not in str(event)
+
+
+# SDD: REQ-AI-008/NFR-AI-002 (achado M-2 do code review) — ciphertext
+# corrompido (ex.: rotação de chave incompleta) NÃO pode derrubar a listagem
+# inteira com 500 all-or-nothing: fallback por linha com marcador explícito
+# `unavailable` + log warning sem segredo; as demais linhas seguem normais.
+async def test_list_survives_corrupted_ciphertext_with_line_marker(caplog) -> None:
+    service, repository, _ = _service()
+    healthy = await service.create_provider("tenant-1", _create_request(name="saudavel"), "admin-1")
+    broken = await service.create_provider("tenant-1", _create_request(name="corrompido"), "admin-1")
+    # Corrompe APENAS o ciphertext de um documento (simula rotação incompleta).
+    repository.documents[broken.id]["api_key_ciphertext"] = "gAAAAAnot-a-valid-fernet-token"
+
+    with caplog.at_level("WARNING", logger="app.features.ai_providers.service"):
+        providers = await service.list_providers("tenant-1")
+
+    assert [provider.name for provider in providers] == ["saudavel", "corrompido"]
+    by_name = {provider.name: provider for provider in providers}
+    assert by_name["saudavel"].api_key_masked == "sk-***"
+    assert by_name["corrompido"].api_key_masked == "unavailable"
+    # O marcador não contém material da chave nem do ciphertext.
+    assert SECRET_API_KEY not in str(by_name["corrompido"])
+    assert "not-a-valid-fernet-token" not in str(by_name["corrompido"])
+    # Diagnóstico em log, sem segredo.
+    warnings = [record.getMessage() for record in caplog.records if record.levelname == "WARNING"]
+    assert any("could not be decrypted" in message for message in warnings)
+    assert not any(SECRET_API_KEY in message for message in warnings)
+
+
+async def test_update_response_survives_corrupted_ciphertext_with_marker() -> None:
+    service, repository, _ = _service()
+    created = await service.create_provider("tenant-1", _create_request(), "admin-1")
+    repository.documents[created.id]["api_key_ciphertext"] = "corrupted"
+
+    response = await service.update_provider(
+        "tenant-1", created.id, UpdateAIProviderRequest(model="novo-modelo"), "admin-1"
+    )
+
+    assert response.api_key_masked == "unavailable"
+
+
+# SDD: REQ-AI-002/003 (achado L-1 do code review) — corrida entre o
+# check-then-insert e o insert: `DuplicateKeyError` do Mongo (índice único
+# `tenant_id+name`) vira erro tipado (o router mapeia para 409), não 500.
+class _DuplicateOnCreateRepository(FakeAIProviderRepository):
+    async def create(self, document: dict[str, Any]) -> None:
+        raise DuplicateKeyError("E11000 duplicate key error", 11000)
+
+
+class _DuplicateOnUpdateRepository(FakeAIProviderRepository):
+    async def update_fields(
+        self, tenant_id: str, provider_id: str, updates: dict[str, Any]
+    ) -> dict[str, Any] | None:
+        raise DuplicateKeyError("E11000 duplicate key error", 11000)
+
+
+async def test_create_duplicate_key_race_maps_to_typed_conflict() -> None:
+    service, _, _ = _service(repository=_DuplicateOnCreateRepository())
+
+    with pytest.raises(AIProviderDuplicateNameError):
+        await service.create_provider("tenant-1", _create_request(), "admin-1")
+
+
+async def test_rename_duplicate_key_race_maps_to_typed_conflict() -> None:
+    seed_service, repository, _ = _service()
+    created = await seed_service.create_provider("tenant-1", _create_request(name="original"), "admin-1")
+    racing = _DuplicateOnUpdateRepository()
+    racing.documents.update(repository.documents)
+    service, _, _ = _service(repository=racing)
+
+    with pytest.raises(AIProviderDuplicateNameError):
+        await service.update_provider(
+            "tenant-1", created.id, UpdateAIProviderRequest(name="concorrente"), "admin-1"
+        )

@@ -1,14 +1,17 @@
 # SDD: REQ-AI-001, REQ-AI-002, REQ-AI-003, REQ-AI-004, REQ-AI-005, REQ-AI-009,
 # REQ-AI-013, RN-AI-001..004, NFR-AI-001/002
+import logging
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
+from pymongo.errors import DuplicateKeyError
+
 from ...shared.audit.service import AuditService
 from ...shared.observability.request_context import get_correlation_id, get_trace_id
 from ..ai_gateway.protocols import AIProvider, CONNECTION_OK
-from .crypto import APIKeyCipher, mask_api_key
+from .crypto import AIKeyDecryptionError, APIKeyCipher, mask_api_key
 from .domain.entities import AIProviderConfig
 from .errors import AIProviderDuplicateNameError, AIProviderNotFoundError, AIProviderNotActiveError
 from .registry import build_provider, config_from_document
@@ -19,6 +22,8 @@ from .validation import validate_api_key, validate_base_url, validate_kind
 
 # SDD: REQ-AI-009 — timeout curto para não bloquear a UI.
 CONNECTION_TEST_TIMEOUT_SECONDS = 10.0
+
+logger = logging.getLogger(__name__)
 
 
 class AIProviderService:
@@ -81,7 +86,14 @@ class AIProviderService:
             "created_by": actor,
             "updated_by": actor,
         }
-        await self._repository.create(document)
+        try:
+            await self._repository.create(document)
+        except DuplicateKeyError as exc:
+            # SDD: REQ-AI-002, AC-AI-003 (achado L-1 do code review) — criação
+            # concorrente entre o check-then-insert acima e o insert: o índice
+            # único `tenant_id+name` converte a corrida em 409 tipado (o router
+            # já mapeia `AIProviderDuplicateNameError` → 409).
+            raise AIProviderDuplicateNameError() from exc
         await self._record_audit(
             tenant_id=tenant_id,
             actor=actor,
@@ -123,7 +135,13 @@ class AIProviderService:
             return self._to_response(document, in_use_provider_id=None)
         updates["updated_at"] = datetime.now(UTC)
         updates["updated_by"] = actor
-        updated = await self._repository.update_fields(tenant_id, provider_id, updates)
+        try:
+            updated = await self._repository.update_fields(tenant_id, provider_id, updates)
+        except DuplicateKeyError as exc:
+            # SDD: REQ-AI-003 (achado L-1 do code review) — rename concorrente:
+            # o índice único `tenant_id+name` (único índice único desta coleção
+            # tocado pelo update) converte a corrida em 409 tipado.
+            raise AIProviderDuplicateNameError() from exc
         final_document = updated or {**document, **updates}
         await self._record_audit(
             tenant_id=tenant_id,
@@ -219,6 +237,24 @@ class AIProviderService:
             raise AIProviderNotFoundError()
         return document
 
+    # SDD: REQ-AI-008, NFR-AI-002, achado M-2 do code review — ciphertext
+    # corrompido (ou de chave antiga pós-rotação incompleta) NÃO pode derrubar a
+    # leitura inteira com 500 all-or-nothing: fallback POR LINHA com marcador
+    # explícito + log warning sem segredo (o marcador não contém material da
+    # chave nem do ciphertext).
+    API_KEY_UNAVAILABLE_MARKER = "unavailable"
+
+    def _masked_api_key(self, document: dict[str, Any]) -> str:
+        try:
+            return mask_api_key(self._cipher.decrypt(document["api_key_ciphertext"]))
+        except AIKeyDecryptionError:
+            logger.warning(
+                "Stored AI provider api_key could not be decrypted (provider_id=%s kind=%s)",
+                document.get("id"),
+                document.get("kind"),
+            )
+            return self.API_KEY_UNAVAILABLE_MARKER
+
     def _to_response(
         self,
         document: dict[str, Any],
@@ -235,7 +271,7 @@ class AIProviderService:
             model=str(document["model"]),
             active=bool(document.get("active", False)),
             in_use=str(document["id"]) == in_use_provider_id,
-            api_key_masked=mask_api_key(self._cipher.decrypt(document["api_key_ciphertext"])),
+            api_key_masked=self._masked_api_key(document),
             created_at=document["created_at"],
             updated_at=document["updated_at"],
             created_by=str(document.get("created_by", "")),
