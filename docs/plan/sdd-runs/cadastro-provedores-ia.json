@@ -5,9 +5,10 @@
   "title": "Cadastro de provedores de IA por tenant (Ollama, Claude, OpenAI-compatible)",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-23T01:11:39Z",
-  "updatedAt": "2026-12-23T01:11:48Z",
+  "updatedAt": "2026-12-23T01:11:49Z",
   "artifacts": {
-    "analysis": "docs/domains/product-management/cadastro-provedores-ia/analysis.md"
+    "analysis": "docs/domains/product-management/cadastro-provedores-ia/analysis.md",
+    "implementationPlan": "docs/domains/product-management/cadastro-provedores-ia/implementation-plan.md"
   },
   "stages": {
     "specification": {
@@ -35,10 +36,10 @@
       "approver": "tiagoBarbano"
     },
     "planValidation": {
-      "status": "in_progress",
-      "updatedAt": "2026-12-23T01:11:48Z",
+      "status": "awaiting_approval",
+      "updatedAt": "2026-12-23T01:11:49Z",
       "evidence": [
-        "etapa 'planValidation' iniciada via sdd/scripts/control.py start"
+        "etapa 'planValidation' submetida a aprovacao humana via sdd/scripts/control.py request"
       ]
     },
     "implementation": {
@@ -156,6 +157,16 @@
       "actor": "agente-sdd",
       "evidence": [
         "etapa 'planValidation' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-23T01:11:49Z",
+      "stage": "planValidation",
+      "from": "in_progress",
+      "to": "awaiting_approval",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'planValidation' submetida a aprovacao humana via sdd/scripts/control.py request"
       ]
     }
   ]
