@@ -5,7 +5,7 @@
   "title": "Cadastro de provedores de IA por tenant (Ollama, Claude, OpenAI-compatible)",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-23T01:11:39Z",
-  "updatedAt": "2026-12-23T01:11:51Z",
+  "updatedAt": "2026-12-23T01:11:53Z",
   "artifacts": {
     "analysis": "docs/domains/product-management/cadastro-provedores-ia/analysis.md",
     "implementationPlan": "docs/domains/product-management/cadastro-provedores-ia/implementation-plan.md"
@@ -44,14 +44,18 @@
       "approver": "tiagoBarbano"
     },
     "implementation": {
-      "status": "in_progress",
-      "updatedAt": "2026-12-23T01:11:51Z",
+      "status": "completed",
+      "updatedAt": "2026-12-23T01:11:52Z",
       "evidence": [
-        "etapa 'implementation' iniciada via sdd/scripts/control.py start"
+        "Passos 1-10 concluidos: security-assessment APTO (95273bc), passos 2-4 (9f77e09), passos 5-7 (042d3b2), passos 9-10 frontend (f78c4fb), passo 8 ops/runbooks (bf71fd5); suítes: 446 unit + 19 integração opt-in + 24 E2E verdes"
       ]
     },
     "testing": {
-      "status": "not_started"
+      "status": "in_progress",
+      "updatedAt": "2026-12-23T01:11:53Z",
+      "evidence": [
+        "etapa 'testing' iniciada via sdd/scripts/control.py start"
+      ]
     },
     "traceability": {
       "status": "not_started"
@@ -192,6 +196,26 @@
       "actor": "agente-sdd",
       "evidence": [
         "etapa 'implementation' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-23T01:11:52Z",
+      "stage": "implementation",
+      "from": "in_progress",
+      "to": "completed",
+      "actor": "agente-sdd",
+      "evidence": [
+        "Passos 1-10 concluidos: security-assessment APTO (95273bc), passos 2-4 (9f77e09), passos 5-7 (042d3b2), passos 9-10 frontend (f78c4fb), passo 8 ops/runbooks (bf71fd5); suítes: 446 unit + 19 integração opt-in + 24 E2E verdes"
+      ]
+    },
+    {
+      "at": "2026-12-23T01:11:53Z",
+      "stage": "testing",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'testing' iniciada via sdd/scripts/control.py start"
       ]
     }
   ]
