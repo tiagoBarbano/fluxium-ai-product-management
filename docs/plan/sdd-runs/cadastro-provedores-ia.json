@@ -5,7 +5,7 @@
   "title": "Cadastro de provedores de IA por tenant (Ollama, Claude, OpenAI-compatible)",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-23T01:11:39Z",
-  "updatedAt": "2026-12-23T01:11:53Z",
+  "updatedAt": "2026-12-23T01:11:55Z",
   "artifacts": {
     "analysis": "docs/domains/product-management/cadastro-provedores-ia/analysis.md",
     "implementationPlan": "docs/domains/product-management/cadastro-provedores-ia/implementation-plan.md"
@@ -51,14 +51,18 @@
       ]
     },
     "testing": {
-      "status": "in_progress",
-      "updatedAt": "2026-12-23T01:11:53Z",
+      "status": "completed",
+      "updatedAt": "2026-12-23T01:11:54Z",
       "evidence": [
-        "etapa 'testing' iniciada via sdd/scripts/control.py start"
+        "Suítes completas verdes em 2026-12-23: backend unit 446 passed (backend/.venv); integração opt-in 19 passed/2 skipped (FLUXIUM_RUN_MONGO_INTEGRATION=1, directConnection=true); frontend Playwright 24 passed (18 specs, baseline 17 preservado); tsc/lint/build limpos; walkthrough do runbook documentado (runbook-ai-providers.md §7)"
       ]
     },
     "traceability": {
-      "status": "not_started"
+      "status": "in_progress",
+      "updatedAt": "2026-12-23T01:11:55Z",
+      "evidence": [
+        "etapa 'traceability' iniciada via sdd/scripts/control.py start"
+      ]
     },
     "codeReview": {
       "status": "not_started"
@@ -216,6 +220,26 @@
       "actor": "agente-sdd",
       "evidence": [
         "etapa 'testing' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-23T01:11:54Z",
+      "stage": "testing",
+      "from": "in_progress",
+      "to": "completed",
+      "actor": "agente-sdd",
+      "evidence": [
+        "Suítes completas verdes em 2026-12-23: backend unit 446 passed (backend/.venv); integração opt-in 19 passed/2 skipped (FLUXIUM_RUN_MONGO_INTEGRATION=1, directConnection=true); frontend Playwright 24 passed (18 specs, baseline 17 preservado); tsc/lint/build limpos; walkthrough do runbook documentado (runbook-ai-providers.md §7)"
+      ]
+    },
+    {
+      "at": "2026-12-23T01:11:55Z",
+      "stage": "traceability",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'traceability' iniciada via sdd/scripts/control.py start"
       ]
     }
   ]
