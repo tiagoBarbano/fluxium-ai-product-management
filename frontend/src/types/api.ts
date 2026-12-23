@@ -43,3 +43,17 @@ export interface Member {
 export interface CreateMemberRequest { username: string; password: string; roles: MemberRole[]; workspace_ids: string[]; }
 export interface UpdateMemberRequest { roles?: MemberRole[]; active?: boolean; }
 export interface CreatedMember { id: string; username: string; tenant_id: string; roles: MemberRole[]; workspace_ids: string[]; created_at: string; }
+
+// SDD: REQ-AI-001, REQ-AI-002, REQ-AI-003, REQ-AI-008, NFR-AI-002 (cadastro de
+// provedores de IA por tenant — contratos alinhados a
+// backend/app/features/ai_providers/schemas/; a `api_key` NUNCA aparece em
+// nenhuma resposta: apenas `api_key_masked`).
+export type AIProviderKind = "ollama" | "anthropic" | "openai_compatible";
+export interface AIProvider {
+  id: string; name: string; kind: AIProviderKind; base_url: string; model: string;
+  active: boolean; in_use: boolean; api_key_masked: string;
+  created_at: string; updated_at: string; created_by: string; updated_by: string;
+}
+export interface CreateAIProviderRequest { name: string; kind: AIProviderKind; base_url: string; model: string; api_key: string; active?: boolean; }
+export interface UpdateAIProviderRequest { name?: string; base_url?: string; model?: string; api_key?: string; active?: boolean; }
+export interface TestConnectionResult { ok: boolean; reason: string; }

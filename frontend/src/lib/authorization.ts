@@ -20,3 +20,9 @@ export function canApprove(roles: string[] | undefined) {
 export function canManageMembers(roles: string[] | undefined) {
   return hasAnyRole(roles, MANAGE_ROLES);
 }
+
+// SDD: REQ-AI-014, AC-AI-002, decisão D5 (gate da aba "Provedores de IA";
+// plano §1.9 — gestão de provedores restrita a ADMIN do tenant).
+export function canManageAIProviders(roles: string[] | undefined) {
+  return hasAnyRole(roles, MANAGE_ROLES);
+}
