@@ -5,7 +5,7 @@
   "title": "Cadastro de provedores de IA por tenant (Ollama, Claude, OpenAI-compatible)",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-23T01:11:39Z",
-  "updatedAt": "2026-12-23T01:11:57Z",
+  "updatedAt": "2026-12-23T01:11:58Z",
   "artifacts": {
     "analysis": "docs/domains/product-management/cadastro-provedores-ia/analysis.md",
     "implementationPlan": "docs/domains/product-management/cadastro-provedores-ia/implementation-plan.md",
@@ -66,11 +66,12 @@
       ]
     },
     "codeReview": {
-      "status": "in_progress",
-      "updatedAt": "2026-12-23T01:11:57Z",
+      "status": "approved",
+      "updatedAt": "2026-12-23T01:11:58Z",
       "evidence": [
-        "etapa 'codeReview' iniciada via sdd/scripts/control.py start"
-      ]
+        "docs/domains/product-management/cadastro-provedores-ia/code-review.md (commit 0ceb2a4, veredito APROVADO COM CONDICOES: 0 blocking) + condicoes tratadas no commit 4292377 (H-1 verificacao do IP resolvido no caminho de conexao; M-1 auditoria tenant-scoped + filtro ai_provider; M-2 listagem resiliente; L-1 409 tipado) + confirmacao explicita do PO na conversa OpenCode em 2026-12-23 ('sim, aprovo.')"
+      ],
+      "approver": "tiagoBarbano"
     },
     "deployment": {
       "status": "not_started"
@@ -265,6 +266,16 @@
       "actor": "agente-sdd",
       "evidence": [
         "etapa 'codeReview' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-23T01:11:58Z",
+      "stage": "codeReview",
+      "from": "in_progress",
+      "to": "approved",
+      "actor": "agente-sdd",
+      "evidence": [
+        "docs/domains/product-management/cadastro-provedores-ia/code-review.md (commit 0ceb2a4, veredito APROVADO COM CONDICOES: 0 blocking) + condicoes tratadas no commit 4292377 (H-1 verificacao do IP resolvido no caminho de conexao; M-1 auditoria tenant-scoped + filtro ai_provider; M-2 listagem resiliente; L-1 409 tipado) + confirmacao explicita do PO na conversa OpenCode em 2026-12-23 ('sim, aprovo.')"
       ]
     }
   ]
