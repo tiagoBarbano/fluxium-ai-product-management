@@ -49,3 +49,25 @@ class APIKeyCipher:
         except (InvalidToken, UnicodeDecodeError, ValueError, TypeError) as exc:
             # SDD: REQ-AI-008 — a mensagem não ecoa o ciphertext nem a chave.
             raise AIKeyDecryptionError("Stored AI provider key could not be decrypted") from exc
+
+
+class LazyAPIKeyCipher:
+    # SDD: REQ-AI-007, NFR-AI-001 — cipher diferido até o primeiro uso. Permite que
+    # consumidores (worker/router — corte D10/A-9) montem suas dependências sem
+    # falhar na inicialização quando `FLUXIUM_AI_KEYS_SECRET` ainda não está
+    # configurada; o fail-closed permanece: o primeiro `encrypt`/`decrypt` lança o
+    # erro tipado `AIKeysNotConfiguredError` e nenhuma escrita em texto claro ocorre.
+    def __init__(self, master_secret: str) -> None:
+        self._master_secret = master_secret
+        self._cipher: APIKeyCipher | None = None
+
+    def encrypt(self, api_key: str) -> str:
+        return self._resolved().encrypt(api_key)
+
+    def decrypt(self, ciphertext: str) -> str:
+        return self._resolved().decrypt(ciphertext)
+
+    def _resolved(self) -> APIKeyCipher:
+        if self._cipher is None:
+            self._cipher = APIKeyCipher(self._master_secret)
+        return self._cipher

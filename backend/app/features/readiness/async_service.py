@@ -112,6 +112,13 @@ class ReadinessAssessmentJobService:
                     context_version=payload["context_version"],
                     language=payload.get("language", "pt-BR"),
                     manual_content=payload["manual_content"],
+                    # SDD: REQ-AI-011, D10/A-9 — o payload do job já carrega o
+                    # tenant; o gateway resolve o provedor pelo cadastro a cada
+                    # operação (sem env Ollama como caminho de configuração).
+                    tenant_id=payload["tenant_id"],
+                    # SDD: REQ-AI-010, NFR-MVP-007 — associa o registro de uso
+                    # (`ai_usage_records`) à operação via correlation_id do job.
+                    correlation_id=job.correlation_id,
                 )
             )
             if not isinstance(ai_response.result, dict):

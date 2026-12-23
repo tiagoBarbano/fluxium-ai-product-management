@@ -20,6 +20,24 @@ class ProviderResolver(Protocol):
         """Resolve the active provider for a tenant at operation time."""
 
 
+# SDD: REQ-AI-010, RN-AI-006, decisão A-7 (aditivo — AIProvider permanece o
+# contrato estável, NFR-MVP-008). Gravador de uso por operação de IA, injetado no
+# gateway; a escrita é best-effort (falha de gravação não derruba a operação).
+class UsageRecorder(Protocol):
+    async def record_operation(
+        self,
+        *,
+        tenant_id: str,
+        provider: str,
+        model: str,
+        operation: str,
+        correlation_id: str,
+        prompt_tokens: int | None,
+        completion_tokens: int | None,
+    ) -> None:
+        """Record one AI operation usage (tokens + custo, quando houver preço)."""
+
+
 # Resultados possíveis do teste de conexão (REQ-AI-009/AC-AI-010; sem credencial).
 CONNECTION_OK = "ok"
 CONNECTION_UNAVAILABLE = "unavailable"

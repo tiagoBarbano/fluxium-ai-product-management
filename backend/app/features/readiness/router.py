@@ -1,5 +1,4 @@
 # SDD: REQ-MVP-007
-from functools import lru_cache
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, status
@@ -12,8 +11,14 @@ from ...shared.auth import IdentityClaims, UserRole
 from ...shared.auth.authorization import require_roles
 from ...shared.jobs import JobService, RedisJobStore
 from ...shared.observability.request_context import get_correlation_id
-from ..ai_gateway.providers.ollama import OllamaProvider
 from ..ai_gateway.service import AIGatewayService
+from ..ai_providers.crypto import LazyAPIKeyCipher
+from ..ai_providers.registry import TenantProviderResolver
+from ..ai_providers.repository import (
+    MongoAIProviderRepository,
+    MongoAIUsageRecorder,
+    MongoAIUsageRepository,
+)
 from .async_service import ReadinessAssessmentJobService
 from .repository import MongoReadinessAssessmentRepository
 from .schemas.async_requests import CreateReadinessAssessmentJobRequest
@@ -43,11 +48,35 @@ def get_readiness_assessment_service() -> ReadinessAssessmentService:
     )
 
 
-@lru_cache(maxsize=1)
 def get_readiness_assessment_job_service() -> ReadinessAssessmentJobService:
+    # SDD: REQ-AI-011, D10/A-9 (corte D10) — `lru_cache` removido (A-8/R-4): as
+    # dependências são construídas por request e o provedor é resolvido pelo
+    # cadastro a cada operação (sem cache congelado de seleção/env — AC-AI-012).
+    # O cipher é lazy (NFR-AI-001): a montagem não falha sem a chave-mestra; a
+    # operação de IA que a exigir falha com erro tipado.
+    database = get_database()
+    settings = get_settings()
     store = RedisJobStore.from_settings()
     return ReadinessAssessmentJobService(
-        JobService(store), store, get_readiness_assessment_service(), AIGatewayService(OllamaProvider())
+        JobService(store),
+        store,
+        get_readiness_assessment_service(),
+        AIGatewayService(
+            resolver=TenantProviderResolver(
+                MongoAIProviderRepository(
+                    providers=database["ai_providers"],
+                    selections=database["ai_provider_selections"],
+                ),
+                LazyAPIKeyCipher(settings.ai_keys_secret),
+            ),
+            # SDD: REQ-AI-010, RN-AI-006, A-7 — registro best-effort do uso.
+            usage_recorder=MongoAIUsageRecorder(
+                MongoAIUsageRepository(
+                    prices=database["ai_model_prices"],
+                    usage=database["ai_usage_records"],
+                )
+            ),
+        ),
     )
 
 

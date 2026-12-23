@@ -14,3 +14,7 @@ class AIGenerationRequest(BaseModel):
     # SDD: REQ-AI-011, A-1 (extensão aditiva — default vazio preserva os contratos
     # existentes; consumidores preenchem com o tenant do job/requisição no passo 6).
     tenant_id: str = ""
+    # SDD: REQ-AI-010, NFR-MVP-007 (extensão aditiva — associa o registro de uso em
+    # `ai_usage_records` à operação; preenchido pelo worker com o correlation_id do
+    # job ou pelo contexto da requisição HTTP).
+    correlation_id: str = ""

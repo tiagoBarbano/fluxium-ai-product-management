@@ -5,8 +5,14 @@ from uuid import uuid4
 
 from ..config.settings import get_settings
 from ..database.mongo import get_database
-from ..features.ai_gateway.providers.ollama import OllamaProvider
 from ..features.ai_gateway.service import AIGatewayService
+from ..features.ai_providers.crypto import LazyAPIKeyCipher
+from ..features.ai_providers.registry import TenantProviderResolver
+from ..features.ai_providers.repository import (
+    MongoAIProviderRepository,
+    MongoAIUsageRecorder,
+    MongoAIUsageRepository,
+)
 from ..features.readiness.async_service import ReadinessAssessmentJobService
 from ..features.readiness.repository import MongoReadinessAssessmentRepository
 from ..features.readiness.service import ReadinessAssessmentService
@@ -103,6 +109,13 @@ def build_service(store: AsyncJobStore) -> ReadinessAssessmentJobService:
     """Build production dependencies; callers and tests may inject their own service."""
     # SDD: REQ-MVP-007, REQ-MVP-009, RN-003 — o caminho de job usa os mesmos
     # pesos configuráveis e auditoria do caminho síncrono (spec 18.1.2).
+    # SDD: REQ-AI-011, D10/A-9 (corte D10) — o worker passa a resolver o
+    # provedor pelo cadastro por job (`TenantProviderResolver`), SEM env
+    # Ollama como caminho de configuração (AC-AI-012). O cipher é construído de
+    # forma lazy (NFR-AI-001): a montagem das dependências não falha quando
+    # `FLUXIUM_AI_KEYS_SECRET` ainda não está configurada; a primeira operação de
+    # IA que exigir criptografia falha com o erro tipado `AIKeysNotConfiguredError`
+    # (falha visível, sem fallback — RN-AI-001).
     database = get_database()
     settings = get_settings()
     return ReadinessAssessmentJobService(
@@ -113,7 +126,24 @@ def build_service(store: AsyncJobStore) -> ReadinessAssessmentJobService:
             weights=settings.effective_readiness_dimension_weights,
             audit=AuditService(MongoAuditRepository(database["audit_events"])),
         ),
-        AIGatewayService(OllamaProvider()),
+        AIGatewayService(
+            resolver=TenantProviderResolver(
+                MongoAIProviderRepository(
+                    providers=database["ai_providers"],
+                    selections=database["ai_provider_selections"],
+                ),
+                LazyAPIKeyCipher(settings.ai_keys_secret),
+            ),
+            # SDD: REQ-AI-010, RN-AI-006, A-7 — registro best-effort do uso das
+            # operações de IA (falha de gravação não derruba o job — protegido
+            # dentro do gateway).
+            usage_recorder=MongoAIUsageRecorder(
+                MongoAIUsageRepository(
+                    prices=database["ai_model_prices"],
+                    usage=database["ai_usage_records"],
+                )
+            ),
+        ),
     )
 
 
