@@ -5,7 +5,7 @@
   "title": "Cadastro de provedores de IA por tenant (Ollama, Claude, OpenAI-compatible)",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-23T01:11:39Z",
-  "updatedAt": "2026-12-23T01:11:58Z",
+  "updatedAt": "2026-12-23T01:12:01Z",
   "artifacts": {
     "analysis": "docs/domains/product-management/cadastro-provedores-ia/analysis.md",
     "implementationPlan": "docs/domains/product-management/cadastro-provedores-ia/implementation-plan.md",
@@ -74,7 +74,12 @@
       "approver": "tiagoBarbano"
     },
     "deployment": {
-      "status": "not_started"
+      "status": "deployed",
+      "updatedAt": "2026-12-23T01:12:01Z",
+      "evidence": [
+        "Publicacao na stack Docker em 2026-12-23 a pedido do PO (opcao 'Publicar na stack Docker'): rebuild backend/readiness-worker/frontend (compose docker/docker-compose.infra.yml, projeto docker) com FLUXIUM_AI_KEYS_SECRET via env (gerada localmente, fora de arquivo versionado); indices das colecoes IA criados (create_feature_indexes.py); seed do provedor default executado (ollama-default, tenant-1, em uso); verificacao ponta a ponta: GET /api/v1/ai-providers com token admin retorna ollama-default com api_key_masked=local-*** e in_use=true; frontend /admin 200 healthy; readiness-worker sem erros (resolucao por job via cadastro)"
+      ],
+      "approver": "tiagoBarbano"
     }
   },
   "history": [
@@ -276,6 +281,36 @@
       "actor": "agente-sdd",
       "evidence": [
         "docs/domains/product-management/cadastro-provedores-ia/code-review.md (commit 0ceb2a4, veredito APROVADO COM CONDICOES: 0 blocking) + condicoes tratadas no commit 4292377 (H-1 verificacao do IP resolvido no caminho de conexao; M-1 auditoria tenant-scoped + filtro ai_provider; M-2 listagem resiliente; L-1 409 tipado) + confirmacao explicita do PO na conversa OpenCode em 2026-12-23 ('sim, aprovo.')"
+      ]
+    },
+    {
+      "at": "2026-12-23T01:11:59Z",
+      "stage": "deployment",
+      "from": "not_started",
+      "to": "ready",
+      "actor": "agente-sdd",
+      "evidence": [
+        "estado 'ready' registrado via sdd/scripts/control.py set"
+      ]
+    },
+    {
+      "at": "2026-12-23T01:12:00Z",
+      "stage": "deployment",
+      "from": "ready",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "estado 'in_progress' registrado via sdd/scripts/control.py set"
+      ]
+    },
+    {
+      "at": "2026-12-23T01:12:01Z",
+      "stage": "deployment",
+      "from": "in_progress",
+      "to": "deployed",
+      "actor": "agente-sdd",
+      "evidence": [
+        "Publicacao na stack Docker em 2026-12-23 a pedido do PO (opcao 'Publicar na stack Docker'): rebuild backend/readiness-worker/frontend (compose docker/docker-compose.infra.yml, projeto docker) com FLUXIUM_AI_KEYS_SECRET via env (gerada localmente, fora de arquivo versionado); indices das colecoes IA criados (create_feature_indexes.py); seed do provedor default executado (ollama-default, tenant-1, em uso); verificacao ponta a ponta: GET /api/v1/ai-providers com token admin retorna ollama-default com api_key_masked=local-*** e in_use=true; frontend /admin 200 healthy; readiness-worker sem erros (resolucao por job via cadastro)"
       ]
     }
   ]
