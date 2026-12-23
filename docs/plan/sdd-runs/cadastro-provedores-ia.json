@@ -5,7 +5,7 @@
   "title": "Cadastro de provedores de IA por tenant (Ollama, Claude, OpenAI-compatible)",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-23T01:11:39Z",
-  "updatedAt": "2026-12-23T01:11:43Z",
+  "updatedAt": "2026-12-23T01:11:45Z",
   "artifacts": {
     "analysis": "docs/domains/product-management/cadastro-provedores-ia/analysis.md"
   },
@@ -19,14 +19,19 @@
       "approver": "tiagoBarbano"
     },
     "analysis": {
-      "status": "awaiting_approval",
-      "updatedAt": "2026-12-23T01:11:43Z",
+      "status": "approved",
+      "updatedAt": "2026-12-23T01:11:44Z",
       "evidence": [
-        "etapa 'analysis' submetida a aprovacao humana via sdd/scripts/control.py request"
-      ]
+        "docs/domains/product-management/cadastro-provedores-ia/analysis.md (commit d4cf80c) + confirmacao explicita do PO na conversa OpenCode em 2026-12-22 ('Aprovo, seguir para o plano de implantaca')"
+      ],
+      "approver": "tiagoBarbano"
     },
     "implementationPlan": {
-      "status": "not_started"
+      "status": "in_progress",
+      "updatedAt": "2026-12-23T01:11:45Z",
+      "evidence": [
+        "etapa 'implementationPlan' iniciada via sdd/scripts/control.py start"
+      ]
     },
     "planValidation": {
       "status": "not_started"
@@ -96,6 +101,26 @@
       "actor": "agente-sdd",
       "evidence": [
         "etapa 'analysis' submetida a aprovacao humana via sdd/scripts/control.py request"
+      ]
+    },
+    {
+      "at": "2026-12-23T01:11:44Z",
+      "stage": "analysis",
+      "from": "awaiting_approval",
+      "to": "approved",
+      "actor": "agente-sdd",
+      "evidence": [
+        "docs/domains/product-management/cadastro-provedores-ia/analysis.md (commit d4cf80c) + confirmacao explicita do PO na conversa OpenCode em 2026-12-22 ('Aprovo, seguir para o plano de implantaca')"
+      ]
+    },
+    {
+      "at": "2026-12-23T01:11:45Z",
+      "stage": "implementationPlan",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'implementationPlan' iniciada via sdd/scripts/control.py start"
       ]
     }
   ]
