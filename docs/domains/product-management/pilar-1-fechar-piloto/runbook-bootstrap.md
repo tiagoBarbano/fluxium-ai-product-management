@@ -18,7 +18,10 @@
 >   (achados SEC-001, SEC-002, SEC-003, SEC-006, SEC-010 — materializados
 >   neste runbook);
 > - `backend/scripts/seed_first_admin.py` (script de seed do passo 9);
-> - UI Admin (F1) — gestão de membros (REQ-P1-001..REQ-P1-004).
+> - UI Admin (F1) — gestão de membros (REQ-P1-001..REQ-P1-004);
+> - `docs/domains/product-management/cadastro-provedores-ia/runbook-ai-providers.md`
+>   (seed do provedor de IA default — decisão D14: passo adicional deste mesmo
+>   fluxo de bootstrap, sem duplicação de processo manual).
 
 ---
 
@@ -33,7 +36,14 @@ Product Management para a operação do piloto (REQ-P1-006):
   existentes) — sem inserção direta de documentos de usuário;
 - **(b)** onboard dos demais membros da equipe piloto exclusivamente pelos
   recursos de gestão do F1 (UI Admin: listar, criar com papel, alterar papel,
-  desativar — REQ-P1-001..REQ-P1-004).
+  desativar — REQ-P1-001..REQ-P1-004);
+- **(c)** seed do provedor de IA Ollama default do tenant
+  (`backend/scripts/seed_default_provider.py`) — passo adicional do mesmo
+  fluxo de bootstrap (decisão D14 do plano `cadastro-provedores-ia`); o
+  procedimento completo (envs, códigos de saída, verificação de auditoria) está
+  documentado em
+  `docs/domains/product-management/cadastro-provedores-ia/runbook-ai-providers.md`
+  §3 — **não** é duplicado aqui (D14: um único processo de bootstrap).
 
 **Fora do escopo** (specification §3.2; decisão do PO Q4): fluxos *first-run* e
 auto-registro (F2-B2/B3) permanecem desativados — a criação do primeiro acesso

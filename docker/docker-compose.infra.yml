@@ -36,6 +36,11 @@ services:
       FLUXIUM_REDIS_URL: redis://:redis1234@redis:6379/0
       FLUXIUM_OLLAMA_BASE_URL: http://ollama:11434
       FLUXIUM_OLLAMA_MODEL: ${FLUXIUM_OLLAMA_MODEL:-qwen3:4b-instruct}
+      # SDD: REQ-AI-007/NFR-AI-001 (D12/SEC-003) — chave-mestra de criptografia das
+      # api_key dos provedores de IA. Apenas passagem da variável: o valor NUNCA
+      # vive em arquivo versionado (precedente: JWT acima); sem ela o cadastro é
+      # fail-closed (503) e seed/rotação falham tipadamente (runbook-ai-providers.md).
+      FLUXIUM_AI_KEYS_SECRET: ${FLUXIUM_AI_KEYS_SECRET:-}
       FLUXIUM_DEFAULT_WORKSPACE_ID: ${FLUXIUM_DEFAULT_WORKSPACE_ID:-}
       FLUXIUM_IDENTITY_JWT_SECRET: ${FLUXIUM_IDENTITY_JWT_SECRET:-local-compose-secret-change-me-32-bytes}
       FLUXIUM_IDENTITY_JWT_ALGORITHM: HS256
@@ -70,6 +75,10 @@ services:
       FLUXIUM_REDIS_URL: redis://:redis1234@redis:6379/0
       FLUXIUM_OLLAMA_BASE_URL: http://ollama:11434
       FLUXIUM_OLLAMA_MODEL: ${FLUXIUM_OLLAMA_MODEL:-qwen3:4b-instruct}
+      # SDD: REQ-AI-011/D10 (corte A-9) — o worker resolve o provedor por job e
+      # precisa decifrar a api_key do cadastro; mesma passagem do backend (valor
+      # nunca em arquivo versionado — SEC-003/SEC-009).
+      FLUXIUM_AI_KEYS_SECRET: ${FLUXIUM_AI_KEYS_SECRET:-}
       FLUXIUM_READINESS_WORKER_POLL_INTERVAL: 10
       FLUXIUM_READINESS_WORKER_LEASE_SECONDS: 300
     depends_on:
