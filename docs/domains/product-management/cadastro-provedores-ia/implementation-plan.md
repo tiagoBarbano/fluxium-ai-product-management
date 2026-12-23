@@ -13,8 +13,10 @@
 >
 > **Run SDD:** `docs/plan/sdd-runs/cadastro-provedores-ia.json`
 >
-> **Status:** rascunho — etapa `implementationPlan` `in_progress`. Este
-> documento **não registra gate nem aprovação** e **não altera o run**.
+> **Status:** aprovado — gate `implementationPlan` `approved` no run
+> (aprovador `tiagoBarbano`, 2026-12-23, evidência commit `46d7303` +
+> confirmação na conversa); validação independente registrada na seção 9
+> (veredito APTO). O run canônico é `docs/plan/sdd-runs/cadastro-provedores-ia.json`.
 >
 > O plano deriva da Specification aprovada e usa a Analysis como mapa de
 > impactos. Não copia nem cria requisitos; as decisões funcionais aprovadas
@@ -549,7 +551,7 @@ specification §3.2); `pyproject.toml` sem mudança (A-2).
 |----------|-------|------|
 | AC-AI-001 (listagem isolada por tenant; sem chave em claro) | `test_service.py`: listagem retorna apenas provedores do tenant (fake repo com dois tenants); response sem `api_key` — apenas `api_key_masked`; integração: isolamento em MongoDB real | unitário + integração |
 | AC-AI-002 (não-ADMIN rejeitado — UI e API) | unit: cada papel não-ADMIN (`PRODUCT_MANAGER`, `CONTRIBUTOR`, `VIEWER`) → 403 nas 6 operações (padrão `require_roles`); integração: tenant alheio inacessível sem revelar dados; E2E: aba invisível/inacessível para não-ADMIN | unitário + integração + e2e |
-| AC-AI-003 (criação válida; kind inválido/duplicado/`api_key` ausente rejeitados; chave criptografada) | `test_service.py`: criação com kind válido aparece na listagem; `kind` inválido → 422; nome duplicado no tenant → 409; `api_key` ausente → 422 (RN-AI-002: mínimo comum + placeholder `local-not-required` aceito para ollama); `test_crypto.py`: ciphertext ≠ texto claro, decrypt reversível | unitário |
+| AC-AI-003 (criação válida; kind inválido/duplicado/`api_key` ausente rejeitados; chave criptografada) | `test_service.py`: criação com kind válido aparece na listagem; `kind` inválido → 422; nome duplicado no tenant → 409; `api_key` ausente → 422 (RN-AI-002: mínimo comum + placeholder `local-not-required` aceito para ollama); **modelo arbitrário aceito sem allowlist (RN-AI-003)** — incorporado via achado da validação independente (§9); `test_crypto.py`: ciphertext ≠ texto claro, decrypt reversível | unitário |
 | AC-AI-004 (alteração auditada e vale para operações subsequentes) | unit: `PATCH` grava `updated_at/by`, emite `ai_provider.updated`; **teste dedicado R-4**: alterar config e a operação de IA seguinte usa a nova config (resolver reconstrói provider — sem cache congelado); integração: persistência | unitário + integração |
 | AC-AI-005 (desativação sem exclusão; RN-AI-004) | unit: `deactivate` persiste `active=false` sem DELETE; histórico/auditoria preservados; seleção de provedor inativo → 409; operador sobre inativo → falha tipada com operação manual disponível (REQ-MVP-010) | unitário + integração |
 | AC-AI-006 (seleção única; sem transição automática em falha) | unit: seleção concluída e auditada; **concorrência (R-16)**: duas seleções simultâneas → um único documento em uso (upsert atômico); falha do em uso → `AIProviderNotActiveError`/erro NFR-MVP-004 **sem** fallback para outro provedor | unitário + integração |
@@ -675,7 +677,7 @@ implementação (seção 7) — NFR-MVP-010, R-14.
 | **QO-003** — Janela de manutenção operacional para o corte A-9 (drain de jobs) | Product Owner, com Operação | `aberta` — estratégia definida (§1.7); janela a combinar antes do passo 8 (runbook) |
 | **QO-004** — Validação de egress HTTPS do Docker local para Anthropic/OpenAI | Operação / Product Owner | `aberta` — pré-condição para **ativar** adapters cloud no piloto; não bloqueia código nem Ollama default (passos 3–7) |
 | **QO-005** — Cenário/empresa concreta que valida a hipótese H1 | Product Owner (`tiagoBarbano`) | `aberta` — acompanhamento; sem implicação técnica |
-| **Aprovação deste plano** — gates `implementationPlan` e `planValidation` do run | Responsável técnico (humano) + validador | `aguardando pedido de aprovação humana` — este documento é rascunho; nenhuma aprovação foi registrada |
+| **Aprovação deste plano** — gates `implementationPlan` e `planValidation` do run | Responsável técnico (humano) + validador | `implementationPlan` **approved** (`tiagoBarbano`, 2026-12-23, commit `46d7303` + conversa); `planValidation` em aprovação humana — veredito da seção 9: **APTO** (42 âncoras conferidas, 0 achado bloqueante) |
 
 **Restrições que persistem nesta entrega** (não são decisões pendentes, são
 limites aprovados): D1–D15 permanecem (specification §16); RN-001..007 e
@@ -708,10 +710,299 @@ do banco, do compose versionado e do frontend (NFR-MVP-005, NFR-AI-001/002).
 | Data | Alteração | Autor |
 |------|-----------|-------|
 | 2026-12-23 | Criação do plano (rascunho) a partir da specification e da análise aprovadas (`REQ-AI-001..014`, `AC-AI-001..015`, `RN-AI-001..007`, `NFR-AI-001/002`, `QO-001..005`; D1–D15), resolução das alternativas A-1..A-10 da Analysis, consolidação técnica de QO-001..005, riscos herdados R-1..R-14 + novos R-15..R-18, desenho por requisito, testes por AC e ordem de implementação com passo 1 bloqueante (`sdd-security`); nenhum gate criado; run não alterado; nenhum código alterado | sdd-implementation (agente) via sessão orquestradora |
+| 2026-12-23 | Validação independente (seção 9): critérios da Etapa 3 confirmados, 42 âncoras de código conferidas diretamente no repositório (todas consistentes), matriz AC→teste conferida, R-1..R-18 mapeados, veredito **APTO**; achados 1 INFO (redação do status — corrigida pelo orquestrador), 1 LOW (RN-AI-003 sem caso de teste explícito na linha AC-AI-003 — incorporado aos passos 2/4), 2 INFO cosméticos | sdd-quality-audit (agente) via sessão orquestradora |
+| 2026-12-23 | Ajuste de redação do cabeçalho e da linha "Aprovação deste plano" para refletir o estado canônico do run (`implementationPlan` approved; `planValidation` em aprovação humana) | orquestrador |
 
 ---
 
-## 9. Validação do plano (planValidation)
+## 9. Validação do plano (planValidation, 2026-12-23)
 
-> **Placeholder** — reservado à validação independente (agente validador),
-> posterior à aprovação deste plano. Nada foi preenchido por este documento.
+Comparação formal deste plano (artefato comitado em `46d7303`, 717 linhas)
+com a `specification.md` aprovada, com o mapa de impactos da `analysis.md` e
+com as decisões D1–D15 do `discovery-brief.md` (v0.3
+`APPROVED_FOR_DELIVERY`), conforme a Etapa 3 do `sdd/core/lifecycle.md`.
+Pré-condição confirmada somente leitura no run `cadastro-provedores-ia`:
+`specification`, `analysis` e `implementationPlan` = `approved` (2026-12-23,
+`tiagoBarbano`) e `planValidation` = `in_progress`; árvore de trabalho limpa
+sobre `dad3a59`. Esta validação é **independente**: não registra gates,
+aprovações nem transições de run; somente esta seção foi preenchida, por
+instrução do orquestrador — nenhum código, run ou outro documento foi
+alterado.
+
+### 9.1 Metodologia
+
+- **Fontes lidas integralmente**: `AGENTS.md`, `sdd/docs/ai/instructions.md`,
+  `sdd/core/lifecycle.md` (Etapa 3), `sdd/agents/sdd-quality-audit.agent.md`
+  (papel, severidades e envelope), este plano, a specification (gates
+  `specification`/`analysis`/`implementationPlan` aprovados), a analysis, o
+  discovery brief (D1–D15, H7, ressalvas do Reviewer) e a seção 9 do
+  precedente `pilar-1-fechar-piloto/implementation-plan.md` (formato).
+- **Verificações executadas** (somente leitura, 2026-12-23): (a) critérios da
+  Etapa 3 do lifecycle (§9.2); (b) cobertura de REQ-AI-001..014, RN-AI-001..007
+  e NFR-AI-001/002 (§9.3); (c) aderência a D1–D15 e ausência de escopo extra
+  (§9.3/§9.4); (d) regras de negócio (§9.5); (e) resolução das alternativas
+  A-1..A-10 da analysis §6 (§9.6); (f) riscos R-1..R-18, limites e lacunas
+  (§9.7); (g) matriz AC→teste (§9.8); (h) consistência interna do plano;
+  (i) **amostragem de ~40 âncoras de código citadas pelo plano conferidas
+  diretamente no repositório** (§9.9); (j) pré-condições do run e estado do
+  git (confirmados acima).
+- **Severidade** dos achados conforme `sdd/agents/sdd-quality-audit.agent.md`
+  (CRITICAL/HIGH/MEDIUM/LOW/INFO); bloqueio é decisão humana independente de
+  severidade (`sdd/docs/security-process.md` §4).
+
+### 9.2 Critérios do lifecycle (Etapa 3)
+
+| Critério | Resultado | Evidência |
+|---|---|---|
+| Todos os requisitos estão cobertos | Sim | §9.3 (REQ-AI-001..014 + RN-AI-001..007 + NFR-AI-001/002 e NFR-MVP aplicáveis) |
+| Nenhuma funcionalidade extra será implementada | Sim | §9.4 |
+| Nenhuma regra de negócio foi omitida | Sim | §9.5 |
+| Alternativas técnicas e trade-offs relevantes considerados (ou não aplicabilidade justificada) | Sim | §9.6 (as 10 alternativas A-1..A-10 da analysis §6, todas resolvidas) |
+| Riscos, limites e mitigações registrados, com lacunas e responsáveis explícitos | Sim | §9.7 (R-1..R-18, limites da §4 do plano, QO-001..005 com responsáveis) |
+| Critérios de aceite mapeados a testes (verificação adicional da entrega) | Sim | §9.8 (AC-AI-001..015) |
+| Verificação por amostragem contra o código real | Sim | §9.9 (~40 âncoras conferidas, todas consistentes) |
+| Divergências | Nenhuma bloqueante | §9.10 (1 LOW + 3 INFO) |
+
+### 9.3 Cobertura requisito → plano → evidência
+
+| Requisito | Cobertura no plano | Evidência |
+|---|---|---|
+| REQ-AI-001 (listagem tenant-scoped, sem chave em claro) | Sim | §1.1 (`list_providers` com masking; repositório sempre filtrado por `tenant_id`), §1.10 (`GET /ai-providers`), §1.11 (`ai_providers`); teste AC-AI-001 (§6) |
+| REQ-AI-002 (criação com kind/base_url/modelo/chave; D2/D6/D8) | Sim | §1.1 (`create_provider`; 3 kinds; modelo livre RN-AI-003; `api_key` obrigatória p/ todos os kinds — RN-AI-002 com mínimo comum + placeholder A-10), §1.10 (`POST`); testes AC-AI-003/008 |
+| REQ-AI-003 (alteração auditada; vale p/ operações subsequentes) | Sim | §1.1 (`update_provider`; auditoria), §1.3/§1.7 (A-8: sem cache de provider — R-4; REQ-AI-003 é a justificativa registrada de A-8), §1.10 (`PATCH`); teste dedicado R-4 em AC-AI-004 |
+| REQ-AI-004 (desativação sem exclusão; RN-AI-004/007) | Sim | §1.1 (`deactivate_provider`; sem DELETE; `active`), §1.2 (falha tipada até nova seleção), §1.10 (`/deactivate`); teste AC-AI-005 |
+| REQ-AI-005 (seleção única; sem fallback — D7) | Sim | §1.2 (A-4: coleção `ai_provider_selections`, 1 doc/tenant, upsert atômico; sem fallback/retry; NFR-MVP-004 + REQ-MVP-010 preservados), §1.10 (`/select`); teste AC-AI-006 |
+| REQ-AI-006 (adapters por kind com factory/registry; NFR-MVP-004/008) | Sim | §1.3 (`registry.py` `build_provider`; `OllamaProvider` parameterizado A-5; `AnthropicProvider`/`OpenAICompatibleProvider` novos sobre httpx — A-2; timeout 120 s < lease 300 s — R-8; Protocol `AIProvider` inalterado); testes AC-AI-007 |
+| REQ-AI-007 (criptografia reversível; env; D12) | Sim | §1.4 (Fernet; `FLUXIUM_AI_KEYS_SECRET`; fail-closed; fora do banco/compose versionado; rotação em runbook — passo 8); A-3 registra HKDF por tenant como evolução; testes AC-AI-008 |
+| REQ-AI-008 (masking; não eco em logs/erros/frontend) | Sim | §1.4 (`api_key_masked`; varredura por substring em respostas/erros/logs — AC-AI-009; R-18 httpx); §1.9 (chave nunca chega ao frontend) |
+| REQ-AI-009 (teste de conexão — D13) | Sim | §1.5 (`POST /ai-providers/{id}/test-connection`; motivo sem credencial; não altera estado; timeout 10 s); teste AC-AI-010 |
+| REQ-AI-010 (observabilidade de uso — D9; H7) | Sim | §1.6 (A-7: `ai_usage_records` best-effort; `ai_model_prices` manual; tokens sempre; custo só com preço — RN-AI-006; `correlation_id` + provider/model resolvidos — RN-003/RN-AI-005); QO-001 consolidada (§3); teste AC-AI-011 |
+| REQ-AI-011 (migração total — D10) | Sim | §1.7 (A-9: seed-first + resolução dinâmica por job + drain; pontos de corte `readiness_worker.py:102-117` e `router.py:46-51`; payload já carrega `tenant_id` — `async_service.py:45`; cenários (1)–(4) da Analysis §7 QO-003 cobertos no passo 6; env vars com papel residual de seed — D14); teste AC-AI-012 |
+| REQ-AI-012 (seed no bootstrap — D14; runbook F2) | Sim | §1.8 (A-6: `seed_default_provider.py` idempotente; segredo via env/placeholder — padrão `seed_first_admin.py`; atrelado ao runbook F2 sem segundo processo manual); teste AC-AI-013 |
+| REQ-AI-013 (auditoria dos eventos de gestão) | Sim | §1.9 (4 eventos via `AuditService` padrão F1; metadados sem segredo); §1.10; teste AC-AI-014 |
+| REQ-AI-014 (UI "Provedores de IA" no `/admin` — D5/D11) | Sim | §1.9 (aba tenant-scoped com aviso de escopo — QO-002; gating ADMIN; padrão `member-management.tsx`; i18n; restrição R-15 `node_modules/next/dist/docs/`); teste AC-AI-015 |
+| RN-AI-001..007 | Sim | §9.5 abaixo |
+| NFR-AI-001/002 | Sim | §1.4 (criptografia em repouso; masking transversal — API/UI/logs/erros) |
+| NFR-MVP-001/002/004/005/007/008/010 (herdados) | Sim | §4 (limites), §5.2 (suítes preservadas), §6 (isolamento/autorização/testes): 001 (§1.1/§1.11), 002 (§1.9), 004 (§1.3/§1.7), 005 (§1.4/§1.9), 007 (§1.6), 008 (§1.0/§1.3), 010 (§5.2/§6) |
+
+Todos os 14 requisitos funcionais, as 7 regras novas, os 2 NFRs novos e os
+NFR-MVP aplicáveis estão cobertos; nenhum requisito novo foi criado pelo
+plano (as decisões D1–D15 permanecem na Specification; o plano decide apenas
+questões técnicas).
+
+### 9.4 Escopo extra
+
+Nenhuma funcionalidade extra será implementada:
+
+- **As 4 coleções novas** (`ai_providers`, `ai_provider_selections`,
+  `ai_model_prices`, `ai_usage_records` — §1.11) correspondem uma a uma aos
+  dados da specification §10; nenhum campo/coleção além do previsto.
+- **Itens registrados como evolução/condição, não entregues**: derivação por
+  tenant (HKDF — A-3), `scripts/rotate_ai_keys.py` (opcional na 1ª entrega,
+  condição da avaliação `sdd-security` — §1.4), KMS/Vault e rotação
+  automática (D12).
+- **Exclusões explícitas e verificadas**: fallback/retry entre provedores
+  (D7/RN-AI-001), allowlist de modelos (D8/RN-AI-003), billing completo,
+  failover e integração específica com GitHub Copilot (D4: `openai_compatible`
+  cobre o caso "Copilot" do PO) — todos fora do escopo (specification §3.2;
+  §4 "Limites" do plano); convivência env × cadastro excluída por D10 (§2 A-9).
+- **`sdd-vulnerability` dispensado com justificativa registrada** (A-2:
+  `httpx` puro, zero dependência nova; volta a ser obrigatório se um SDK for
+  considerado — §2/§7 passo 1/R-6), em vez de ser omitido silenciosamente.
+
+### 9.5 Regras de negócio
+
+| Regra | Onde o plano a trata |
+|---|---|
+| RN-AI-001 (seleção única; sem fallback) | §1.2 (A-4: índice único `tenant_id` + upsert atômico; falha segue NFR-MVP-004 sem transição automática); teste AC-AI-006 (incl. concorrência R-16) |
+| RN-AI-002 (`api_key` obrigatória p/ todos os kinds) | §1.1 (A-10: mínimo comum + placeholder `local-not-required` documentado; não reverte D6); testes AC-AI-003/008 |
+| RN-AI-003 (modelo livre) | §1.1 (entidade `model` livre; sem allowlist em nenhum ponto do desenho); AC-AI-003 — ver achado §9.10 nº 2 (caso de teste explícito recomendado) |
+| RN-AI-004 (somente ativos em uso/selecionáveis) | §1.1 (`AIProviderNotActiveError` 409 na seleção), §1.2/§1.7 (falha tipada na resolução até nova seleção; operação manual preservada); teste AC-AI-005 |
+| RN-AI-005 (provider/model resolvidos propagados) | §1.3 (propagação `ProviderGeneration` → resposta → assessment, como hoje); §1.6 (uso registrado com provider/model); teste AC-AI-007 |
+| RN-AI-006 (custo só com preço; nunca inventado) | §1.6 (`cost_estimated=null` + "custo indisponível" explícito; `price_source`); teste AC-AI-011 |
+| RN-AI-007 (desativação não exclui; histórico/auditoria preservados) | §1.1 (`active`; sem DELETE; seleção não apagada — histórico); teste AC-AI-005 |
+| RN-001..007 e NFR-MVP-001..010 da `mvp` | §4 "Limites": permanecem válidas, aplicadas não reescritas; RN-002 (base da RN-AI-006) e RN-003 (base da RN-AI-005) referenciadas explicitamente |
+
+Nenhuma regra de negócio omitida.
+
+### 9.6 Alternativas e trade-offs
+
+As 10 alternativas técnicas da analysis §6 foram todas resolvidas na seção 2
+do plano, com trade-offs registrados:
+
+| Alternativa (analysis §6) | Resolução no plano |
+|---|---|
+| A-1 ponto de resolução do provider | (a) `ProviderResolver` injetado no `AIGatewayService`, resolução por operação, `tenant_id` aditivo no command; (b)/(c) descartadas com justificativa (duplicação/sem ganho) |
+| A-2 base dos adapters | `httpx` puro (zero dependência nova; dispensa `sdd-vulnerability` nesta entrega — R-6); SDK descartado com gatilho de retorno do `sdd-vulnerability` |
+| A-3 derivação da chave de criptografia | chave-mestra única Fernet (alinhada a D12 e ao precedente JWT); HKDF por tenant registrado como evolução condicionada a achado do `sdd-security` |
+| A-4 modelagem do "em uso" | coleção dedicada com upsert atômico; flag booleana com índice parcial descartada (exigiria transação multi-documento) |
+| A-5 reuso do `OllamaProvider` | parameterização com defaults que preservam o legado; injeção de `client` mantida (`test_ollama.py` válido) |
+| A-6 seed do default | script dedicado atrelado ao runbook F2; extensão de `seed_first_admin.py` descartada (mais claro separado; padrão de segredo/herança respeitado) |
+| A-7 registro de uso | coleção nova `ai_usage_records` + tabela `ai_model_prices`; reuso do `AuditService` para dado operacional descartado (separação trilha × dado operacional) |
+| A-8 rework do `lru_cache` | cachear apenas repositórios/resolver; provider por operação (REQ-AI-003/R-4) |
+| A-9 estratégia de corte | seed-first + resolução dinâmica + drain; big-bang descartado (jobs `RUNNING` órfãos — sem re-enfileiramento); convivência env excluída por D10 |
+| A-10 formato/placeholder da `api_key` | mínimo comum + placeholder reconhecido `local-not-required`; regex de vendor descartada (falsa segurança; D6 preservado) |
+
+As decisões são técnicas e não promovem preferências a requisitos de produto
+(`sdd/core/lifecycle.md`, Etapa 2). Nenhuma alternativa crítica omitida.
+
+### 9.7 Riscos, limites e lacunas
+
+- Os **14 riscos da analysis §5** estão todos presentes na §4 do plano
+  (R-1..R-14, correspondência um-a-um), com mitigação atualizada pelas
+  decisões do plano e severidade registrada. O plano acrescenta 4 riscos
+  (R-15..R-18) com mitigação e responsável.
+- **Limites desta entrega** registrados (§4 do plano): RN/NFR da `mvp`
+  permanecem; REQ-MVP-010 como fallback operacional; billing/allowlist/
+  failover fora (D7/D8); `pyproject.toml` sem mudança (A-2); segredos fora
+  do banco, do compose versionado e do frontend.
+- **Lacunas/decisões pendentes com responsável explícito** (§8): QO-001..005
+  — todas atribuídas (PO/Operação), nenhuma bloqueia a aprovação do plano;
+  afetam execução/ativação (preço ao piloto — QO-001; detalhe final da UI —
+  QO-002; janela de manutenção — QO-003; egress HTTPS — QO-004; cenário H1 —
+  QO-005). QO-003 tem estratégia definida (A-9) e cenários de transição
+  mapeados (Analysis §7 itens (1)–(4)).
+- **Passo 1 bloqueante**: a avaliação `sdd-security` do desenho precede todo
+  o código (passos 2–10), conforme D12 e `sdd/docs/security-process.md`; a
+  qualificação SSRF × Ollama interno (R-10/R-17) é explicitamente objeto
+  dessa avaliação. Nenhuma lacuna crítica impede a aprovação desta etapa.
+
+### 9.8 Critérios de aceite → testes
+
+Os 15 critérios de aceite estão mapeados na matriz da seção 6 (critério →
+teste → tipo), cobrindo unitários com fake repository/provider, integração
+MongoDB opt-in (`FLUXIUM_RUN_MONGO_INTEGRATION=1`, padrão
+`test_identity_members_mongo.py`), E2E Playwright com mock de API (padrão
+`member-management.spec.ts`) e evidência operacional documental (AC-AI-008
+rotação, AC-AI-013 walkthrough):
+
+- AC-AI-001..006 → cadastro/seleção (isolamento por tenant, autorização,
+  criação, alteração com teste dedicado R-4, desativação, seleção única com
+  concorrência);
+- AC-AI-007/008 → factory por kind + criptografia/placeholder/rotação;
+- AC-AI-009/010 → varredura de chave em todas as superfícies (incl. R-18) e
+  teste de conexão sem estado/credencial;
+- AC-AI-011 → uso/tokens/custo com e sem preço (H7 confirmada nos testes de
+  contrato);
+- AC-AI-012/013 → migração dos consumidores (grep de não regressão de
+  `FLUXIUM_OLLAMA_*`) e seed idempotente atrelado ao runbook F2;
+- AC-AI-014/015 → auditoria consultável + filtro `ai_provider` e aba
+  `/admin` com gating e aviso de escopo tenant (QO-002).
+
+Marcadores `SDD:` planejados em todo código/teste novo e cobertura de não
+regressão transversal declarada (suítes `test_ollama.py` (3),
+`test_service.py` (5), `test_readiness_worker.py` (2), `test_async_service.py`,
+`test_readiness_redis.py` + E2E baseline — existência e contagens confirmadas
+na amostragem §9.9). Única ressalva: caso explícito de "modelo livre" para
+RN-AI-003 não enumera na linha AC-AI-003 da matriz — achado LOW (§9.10 nº 2),
+não bloqueante.
+
+### 9.9 Verificação por amostragem contra o código real
+
+Foram conferidos diretamente no repositório (~40 âncoras citadas pelo plano
+e pela analysis, 2026-12-23, somente leitura); **todas consistentes**:
+
+| # | Âncora | Citação no plano | Resultado |
+|---|--------|------------------|-----------|
+| 1 | `ai_gateway/protocols.py:8-12` | Porta `AIProvider` estável (NFR-MVP-008) | Consistente |
+| 2 | `ai_gateway/domain/entities.py:5-13` | `AIGenerationCommand` sem `tenant_id` (extensão aditiva A-1) | Consistente |
+| 3 | `ai_gateway/domain/entities.py:16-20` | `ProviderGeneration` sem `usage` (extensão §1.6) | Consistente |
+| 4 | `ai_gateway/schemas/responses.py:6-15` | `AIGenerationResponse` sem campo de uso | Consistente |
+| 5 | `ai_gateway/providers/ollama.py:18` | timeout 120,0 s (R-8: < lease 300 s) | Consistente |
+| 6 | `ai_gateway/providers/ollama.py:53-58` | parsing usa só `response`/`model`; contagens de token descartadas (A-5/QO-001) | Consistente |
+| 7 | `ai_gateway/providers/ollama.py:20,30-33` | `Settings` embutida no construtor; `client` injetável (R-4; A-5) | Consistente |
+| 8 | `ai_gateway/service.py` | serviço com provider único fixo (ponto de corte A-1) | Consistente |
+| 9 | `ai_gateway/errors.py` | `AIProviderError`/`AIProviderTimeoutError`; não há `AIProviderNotActiveError` (novo em §5.2) | Consistente |
+| 10 | `ai_gateway/fakes.py` | fakes existentes p/ testes (§5.2) | Consistente |
+| 11 | `config/settings.py:24-25` | `ollama_base_url`/`ollama_model` (env vars — papel residual de seed, D14) | Consistente |
+| 12 | `config/settings.py:27-31` | campos de segredo JWT (precedente de A-3/D12) | Consistente |
+| 13 | `config/settings.py:59-61` | `@lru_cache` em `get_settings` (A-8/R-4) | Consistente |
+| 14 | `workers/readiness_worker.py:102-117` | `build_service` instancia `AIGatewayService(OllamaProvider())` (linha 116) — ponto de corte D10 | Consistente |
+| 15 | `workers/readiness_worker.py:128-131` | lease padrão 300 s (R-8) | Consistente |
+| 16 | `features/readiness/router.py:46-51` | `lru_cache` da dependência do provider (ponto de corte A-8/R-4) | Consistente |
+| 17 | `features/readiness/router.py:96-112` | retry manual de job `RUNNING` (A-9 drain) | Consistente |
+| 18 | `features/readiness/async_service.py:45` | payload do job já carrega `tenant_id` (A-9, sem mudança de payload) | Consistente |
+| 19 | `shared/jobs/redis.py:85-115` | `find_pending` vê só `PENDING`; sem re-enfileiramento automático (A-9/R-13) | Consistente |
+| 20 | `shared/auth/auth_model.py:8-12` | `UserRole` (ADMIN/PRODUCT_MANAGER/CONTRIBUTOR/VIEWER — AC-AI-002) | Consistente |
+| 21 | `shared/auth/auth_model.py:19` | `IdentityClaims.tenant_id` (D11) | Consistente |
+| 22 | `shared/auth/authorization.py:10-11` | `require_roles` (padrão F1 — D5) | Consistente |
+| 23 | `shared/audit/service.py` | `AuditService` aceita provider/model/correlation (REQ-AI-013) | Consistente |
+| 24 | `shared/audit/repository.py:53` | índice composto de auditoria (REQ-AI-013) | Consistente |
+| 25 | `backend/app/main.py:12-26` | padrão de registro de routers (§1.10) | Consistente |
+| 26 | `backend/app/main.py` | sem hook de lifespan/startup (índices via scripts — §1.11; grep vazio) | Consistente |
+| 27 | `docker/docker-compose.infra.yml:37` | backend aponta `http://ollama:11434` (R-10/R-17/QO-004) | Consistente |
+| 28 | `docker/docker-compose.infra.yml:40` | precedente de passagem de segredo JWT (§1.8) | Consistente |
+| 29 | `backend/pyproject.toml:8` | `httpx>=0.28,<1.0` presente (A-2) | Consistente |
+| 30 | `backend/pyproject.toml:10` | `cryptography>=44,<46` presente (Fernet §1.4) | Consistente |
+| 31 | `backend/scripts/seed_first_admin.py` | segredo via env/getpass, nunca argv (precedente A-6) | Consistente |
+| 32 | `backend/scripts/create_feature_indexes.py` | script de índices existente (§1.11) | Consistente |
+| 33 | `frontend/src/app/admin/page.tsx` | página `/admin` existente (REQ-AI-014) | Existe |
+| 34 | `frontend/src/features/admin/components/member-management.tsx` + `services/member-service.ts` | padrões citados em §1.9 | Existem |
+| 35 | `frontend/src/features/audit/components/audit-table.tsx:12` | filtro de recursos da auditoria (AC-AI-014) | Consistente |
+| 36 | `frontend/src/lib/authorization.ts`, `frontend/src/lib/i18n.ts` | padrões `canManageMembers`/`admin.*` (§1.9) | Existem |
+| 37 | `frontend/AGENTS.md` + `frontend/node_modules/next/dist/docs/` | restrição de processo R-15 | Existem |
+| 38 | Suítes preservadas: `test_ollama.py` (3 testes), `test_service.py` (5), `test_readiness_worker.py` (2), `test_async_service.py`, `test_readiness_redis.py` | contagens citadas em §5.2/R-14 | Existem; contagens conferem |
+| 39 | `backend/tests/integration/test_identity_members_mongo.py` | padrão de integração opt-in (§6/passo 5) | Existe |
+| 40 | E2E baseline: `flow-01`..`flow-10` (em subdiretórios `workspace/`, `initiatives/`, `readiness/`), `readiness/overview.spec.ts`, `auth/login.spec.ts`, `admin/member-management.spec.ts` (17 specs no total) | lista de não regressão (§5.2/§6) | Todas existem |
+| 41 | `docs/domains/product-management/pilar-1-fechar-piloto/runbook-bootstrap.md` | runbook F2 (REQ-AI-012/D14) | Existe |
+| 42 | `sdd/docs/security-process.md` | pré-requisito de processo (D12; passo 1) | Existe (§1–§7) |
+
+Nenhuma inconsistência entre as âncoras citadas e o código foi encontrada. O
+plano está vinculado ao commit `46d7303` (artefato do run) e a árvore estava
+limpa sobre este arquivo no momento da validação.
+
+### 9.10 Achados encontrados
+
+**Nenhuma divergência bloqueante, crítica, alta ou média.** Achados:
+
+1. **INFO** — Estado de redação defasado em relação ao run: o cabeçalho
+   ("Status: rascunho — etapa `implementationPlan` `in_progress`") e a última
+   linha da §8 ("aguardando pedido de aprovação humana") descrevem o estado
+   de redação do plano, mas o run `cadastro-provedores-ia` registra
+   `implementationPlan` = `approved` (2026-12-23, `tiagoBarbano`, evidência
+   commit `46d7303`) e `planValidation` = `in_progress`. Conforme `AGENTS.md`,
+   o run é canônico; esta validação considerou o estado do run. O ajuste de
+   redação dos documentos é atribuição do orquestrador, fora do escopo desta
+   etapa (mesma observação do precedente pilar-1 §9.9 nº 2). Sem ação.
+2. **LOW** — RN-AI-003 (modelo livre — D8) não tem caso de teste **explícito**
+   na linha AC-AI-003 da matriz da seção 6 (a linha cobre kind válido/
+   inválido, duplicidade e `api_key`), embora a specification vincule
+   RN-AI-003 a AC-AI-003 (§19.1) e o AC-AI-003 mencione "modelo livre". O
+   risco é estruturalmente baixo (não há allowlist em nenhum ponto do
+   desenho), mas recomenda-se acrescentar o caso "modelo arbitrário aceito"
+   aos testes do passo 2 (`test_validation.py`) ou passo 4. Não bloqueia a
+   aprovação; vinculação final na etapa `traceability`.
+3. **INFO** — A §7 declara o passo 1 (`sdd-security`) "bloqueante para os
+   passos 2–10 (todo o código)", mas o passo 8 é operacional (runbooks/
+   compose), não código. Bloquear também o passo 8 é **mais estrito** que o
+   mínimo exigido por D12 (conservador), não é lacuna. Sem ação.
+4. **INFO** — A nomenclatura da baseline E2E na §5.2/§6 (`flow-01`..`flow-10`,
+   `overview.spec.ts`, `login.spec.ts`, `member-management.spec.ts`) não
+   indica os subdiretórios reais (`workspace/`, `initiatives/`, `readiness/`,
+   `auth/`, `admin/`); todos os arquivos citados foram localizados (§9.9
+   nº 40). Meramente cosmeticamente impreciso; sem ação.
+
+### 9.11 Conclusão
+
+**Apto** para prosseguimento da etapa `planValidation`: todos os critérios da
+Etapa 3 do lifecycle foram confirmados, não há inconsistências que interrompam
+a implementação (`sdd/core/lifecycle.md`: "Caso exista qualquer inconsistência,
+interrompa a implementação" — nenhuma foi encontrada) e este plano está
+alinhado à Specification aprovada, ao mapa de impactos da Analysis e às
+decisões D1–D15 do Discovery Brief. Os achados (§9.10) são informativos ou de
+severidade baixa, com recomendação endereçada à implementação/traceability,
+não à aprovação desta etapa.
+
+Próximo passo (atribuição do orquestrador/humano, **não** executado por esta
+validação): vincular esta seção como evidência e submeter `planValidation` a
+pedido de aprovação humana (`sdd/scripts/control.py request
+cadastro-provedores-ia planValidation`); somente confirmação humana autoriza
+`planValidation.approved`. A implementação só inicia após essa aprovação **e**
+a conclusão do passo 1 (`sdd-security`) sem achado `blocking` não tratado
+(D12). Esta seção não registra gate, aprovação nem transição de run.
+
+> Validador: agente de validação independente do plano (sdd-quality-audit),
+> 2026-12-23 — leitura de: `AGENTS.md`, `sdd/docs/ai/instructions.md`,
+> `sdd/core/lifecycle.md` (Etapa 3), specification, analysis, discovery brief,
+> este plano, precedente `pilar-1-fechar-piloto/implementation-plan.md` §9 e
+> amostragem direta do código (somente leitura).
