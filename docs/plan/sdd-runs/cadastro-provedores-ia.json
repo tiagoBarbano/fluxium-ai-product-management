@@ -5,18 +5,23 @@
   "title": "Cadastro de provedores de IA por tenant (Ollama, Claude, OpenAI-compatible)",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-23T01:11:39Z",
-  "updatedAt": "2026-12-23T01:11:40Z",
+  "updatedAt": "2026-12-23T01:11:42Z",
   "artifacts": {},
   "stages": {
     "specification": {
-      "status": "awaiting_approval",
-      "updatedAt": "2026-12-23T01:11:40Z",
+      "status": "approved",
+      "updatedAt": "2026-12-23T01:11:41Z",
       "evidence": [
-        "etapa 'specification' submetida a aprovacao humana via sdd/scripts/control.py request"
-      ]
+        "docs/domains/product-management/cadastro-provedores-ia/specification.md (commits d365831 e 5762695) + confirmacao explicita do PO na conversa OpenCode em 2026-12-22 ('Sim. Aprovo.')"
+      ],
+      "approver": "tiagoBarbano"
     },
     "analysis": {
-      "status": "not_started"
+      "status": "in_progress",
+      "updatedAt": "2026-12-23T01:11:42Z",
+      "evidence": [
+        "etapa 'analysis' iniciada via sdd/scripts/control.py start"
+      ]
     },
     "implementationPlan": {
       "status": "not_started"
@@ -59,6 +64,26 @@
       "actor": "agente-sdd",
       "evidence": [
         "etapa 'specification' submetida a aprovacao humana via sdd/scripts/control.py request"
+      ]
+    },
+    {
+      "at": "2026-12-23T01:11:41Z",
+      "stage": "specification",
+      "from": "awaiting_approval",
+      "to": "approved",
+      "actor": "agente-sdd",
+      "evidence": [
+        "docs/domains/product-management/cadastro-provedores-ia/specification.md (commits d365831 e 5762695) + confirmacao explicita do PO na conversa OpenCode em 2026-12-22 ('Sim. Aprovo.')"
+      ]
+    },
+    {
+      "at": "2026-12-23T01:11:42Z",
+      "stage": "analysis",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'analysis' iniciada via sdd/scripts/control.py start"
       ]
     }
   ]
