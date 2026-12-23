@@ -5,8 +5,10 @@
   "title": "Cadastro de provedores de IA por tenant (Ollama, Claude, OpenAI-compatible)",
   "project": "fluxium-ai-product-management",
   "createdAt": "2026-12-23T01:11:39Z",
-  "updatedAt": "2026-12-23T01:11:42Z",
-  "artifacts": {},
+  "updatedAt": "2026-12-23T01:11:43Z",
+  "artifacts": {
+    "analysis": "docs/domains/product-management/cadastro-provedores-ia/analysis.md"
+  },
   "stages": {
     "specification": {
       "status": "approved",
@@ -17,10 +19,10 @@
       "approver": "tiagoBarbano"
     },
     "analysis": {
-      "status": "in_progress",
-      "updatedAt": "2026-12-23T01:11:42Z",
+      "status": "awaiting_approval",
+      "updatedAt": "2026-12-23T01:11:43Z",
       "evidence": [
-        "etapa 'analysis' iniciada via sdd/scripts/control.py start"
+        "etapa 'analysis' submetida a aprovacao humana via sdd/scripts/control.py request"
       ]
     },
     "implementationPlan": {
@@ -84,6 +86,16 @@
       "actor": "agente-sdd",
       "evidence": [
         "etapa 'analysis' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-23T01:11:43Z",
+      "stage": "analysis",
+      "from": "in_progress",
+      "to": "awaiting_approval",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'analysis' submetida a aprovacao humana via sdd/scripts/control.py request"
       ]
     }
   ]
