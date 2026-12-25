@@ -270,6 +270,101 @@ async def test_create_cloud_provider_with_http_is_rejected() -> None:
     assert response.kind == "ollama"
 
 
+# SDD: REQ-HN-001, RN-HN-001, AC-HN-001 — criação openai_compatible com http
+# em IP literal RFC1918 é aceita, auditada e com masking.
+async def test_create_openai_compatible_http_private_literal() -> None:
+    service, _, audit = _service()
+
+    response = await service.create_provider(
+        "tenant-1",
+        _create_request(
+            kind="openai_compatible",
+            base_url="http://192.168.0.238:8080",
+            model="strata-local",
+        ),
+        "admin-1",
+    )
+
+    assert response.kind == "openai_compatible"
+    assert response.base_url == "http://192.168.0.238:8080"
+    assert response.api_key_masked == "sk-***"
+    assert SECRET_API_KEY not in response.model_dump_json()
+    assert [event["action"] for event in audit.events] == ["ai_provider.created"]
+
+
+# SDD: REQ-HN-001, RN-HN-001, AC-HN-001 — alteração para http em IP literal
+# RFC1918 é aceita e auditada.
+async def test_update_to_http_private_literal() -> None:
+    service, _, audit = _service()
+    created = await service.create_provider(
+        "tenant-1",
+        _create_request(kind="openai_compatible", base_url="https://api.exemplo.com"),
+        "admin-1",
+    )
+
+    updated = await service.update_provider(
+        "tenant-1",
+        created.id,
+        UpdateAIProviderRequest(base_url="http://10.0.0.5:8080"),
+        "admin-1",
+    )
+
+    assert updated.base_url == "http://10.0.0.5:8080"
+    assert [event["action"] for event in audit.events] == [
+        "ai_provider.created",
+        "ai_provider.updated",
+    ]
+
+
+# SDD: REQ-HN-001, RN-HN-001, AC-HN-002 — criação com hostname continua
+# rejeitada mesmo que o hostname resolvesse para faixa privada (IP literal apenas).
+async def test_create_openai_compatible_http_hostname_is_rejected() -> None:
+    service, _, _ = _service()
+
+    with pytest.raises(AIProviderValidationError):
+        await service.create_provider(
+            "tenant-1",
+            _create_request(kind="openai_compatible", base_url="http://api.exemplo.com"),
+            "admin-1",
+        )
+
+
+# SDD: REQ-HN-002, AC-HN-003 — criação anthropic com http em IP privado
+# continua rejeitada.
+async def test_create_anthropic_http_private_literal_is_rejected() -> None:
+    service, _, _ = _service()
+
+    with pytest.raises(AIProviderValidationError):
+        await service.create_provider(
+            "tenant-1",
+            _create_request(kind="anthropic", base_url="http://192.168.0.238:8080"),
+            "admin-1",
+        )
+
+
+# SDD: REQ-HN-004, RN-HN-002, AC-HN-006 — criação via http RFC1918 mantém
+# criptografia em repouso, masking e não eco da chave em resposta/auditoria.
+async def test_create_openai_compatible_http_private_keeps_masking_and_encryption() -> None:
+    service, repository, audit = _service()
+
+    response = await service.create_provider(
+        "tenant-1",
+        _create_request(
+            kind="openai_compatible",
+            base_url="http://192.168.0.238:8080",
+            model="strata-local",
+        ),
+        "admin-1",
+    )
+
+    document = repository.documents[response.id]
+    assert document["api_key_ciphertext"] != SECRET_API_KEY
+    assert _cipher().decrypt(document["api_key_ciphertext"]) == SECRET_API_KEY
+    assert response.api_key_masked == "sk-***"
+    assert SECRET_API_KEY not in response.model_dump_json()
+    assert SECRET_API_KEY not in str(audit.events[0])
+
+
 # SDD: AC-AI-004 — alteração auditada e vale para operações subsequentes (R-4:
 # o resolver reconstrói o provider a partir do cadastro — sem cache congelado).
 async def test_update_is_audited_and_applies_to_subsequent_operations() -> None:

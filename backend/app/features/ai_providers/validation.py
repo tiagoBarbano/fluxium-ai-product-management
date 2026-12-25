@@ -1,6 +1,9 @@
-# SDD: REQ-AI-002, REQ-AI-003, REQ-AI-006, RN-AI-002, NFR-AI-001
+# SDD: REQ-AI-002, REQ-AI-003, REQ-AI-006, RN-AI-002, NFR-AI-001,
+# REQ-HN-001, RN-HN-001
 # SSRF (R-10/R-17) e regras de scheme por kind — restrições SEC-001/SEC-002 da
 # avaliação de segurança (tratamento "antes do código", incorporado aqui).
+# Exceção REQ-HN-001/RN-HN-001: `http` para `openai_compatible` só quando o
+# host é um IP literal canônico em RFC1918.
 import asyncio
 import ipaddress
 import re
@@ -11,8 +14,10 @@ from urllib.parse import urlparse
 from .domain.entities import PROVIDER_KINDS
 from .errors import AIProviderInvalidKeyError, AIProviderValidationError
 
-# SDD: REQ-AI-002 (decisão D2) — kinds enumerados; SEC-002: kinds de nuvem
-# exigem `https` (a `api_key` trafega em header — não pode ir em texto plano).
+# SDD: REQ-AI-002 (decisão D2), REQ-HN-001, RN-HN-001 — kinds enumerados;
+# SEC-002: kinds de nuvem exigem `https` (a `api_key` trafega em header — não
+# pode ir em texto plano), exceto `openai_compatible` com `http` somente para
+# IP literal canônico em RFC1918.
 CLOUD_KINDS: tuple[str, ...] = ("anthropic", "openai_compatible")
 
 # SDD: RN-AI-002, decisão A-10/D6 — mínimo comum da api_key para todos os kinds.
@@ -37,6 +42,14 @@ _BLOCKED_NETWORKS = (
     ipaddress.ip_network("fd00::/8"),  # IPv6 ULA — não usada na infra do piloto (SEC-001)
 )
 _BLOCKED_ADDRESSES = frozenset({ipaddress.ip_address("0.0.0.0")})
+
+# SDD: REQ-HN-001, RN-HN-001 — faixas RFC1918 elegíveis para `http` em
+# `openai_compatible` (IP literal apenas; hostnames não contam).
+_RFC1918_NETWORKS = (
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+)
 
 # Formas "IP-like" não canônicas (octal/hex/leading zeros) — rejeitadas de forma
 # fail-closed em vez de interpretadas (SEC-001(a)).
@@ -76,6 +89,20 @@ def _is_blocked_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     return any(ip.version == network.version and ip in network for network in _BLOCKED_NETWORKS)
 
 
+def _is_rfc1918_ip_literal(host: str) -> bool:
+    # SDD: REQ-HN-001, RN-HN-001 — checagem sobre o IP canônico (reusa
+    # `_canonical_ip_or_none`, com normalização `ipv4_mapped` como em
+    # `_is_blocked_ip`). Encodings não canônicos propagam a exceção
+    # fail-closed de `_canonical_ip_or_none`; hostnames retornam `None` → False.
+    ip = _canonical_ip_or_none(host)
+    if ip is None:
+        return False
+    mapped = getattr(ip, "ipv4_mapped", None)
+    if mapped is not None:
+        ip = mapped
+    return any(ip.version == network.version and ip in network for network in _RFC1918_NETWORKS)
+
+
 def validate_base_url(kind: str, base_url: str | None) -> str:
     # SDD: REQ-AI-002/003, SEC-001, SEC-002 — scheme allowlist, host obrigatório,
     # blocklist metadata/link-local, `https` obrigatório para kinds de nuvem e
@@ -91,7 +118,14 @@ def validate_base_url(kind: str, base_url: str | None) -> str:
     scheme = parsed.scheme.lower()
     if scheme not in _ALLOWED_SCHEMES:
         raise AIProviderValidationError("base_url scheme must be http or https")
-    if kind in CLOUD_KINDS and scheme != "https":
+    # SDD: REQ-HN-001, RN-HN-001, REQ-HN-002 — exceção apenas para
+    # `openai_compatible` com `http` e IP literal canônico em RFC1918;
+    # `anthropic` continua exigindo `https` em qualquer faixa.
+    if (
+        kind in CLOUD_KINDS
+        and scheme != "https"
+        and not (kind == "openai_compatible" and _is_rfc1918_ip_literal(parsed.hostname or ""))
+    ):
         raise AIProviderValidationError("base_url must use https for cloud provider kinds")
     if parsed.username or parsed.password:
         raise AIProviderValidationError("base_url must not embed credentials")

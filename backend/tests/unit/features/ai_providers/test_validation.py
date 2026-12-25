@@ -72,6 +72,148 @@ def test_ollama_accepts_internal_http() -> None:
     assert validate_base_url("ollama", "http://ollama:11434") == "http://ollama:11434"
 
 
+# SDD: REQ-HN-001, RN-HN-001, AC-HN-001 — http aceito para openai_compatible
+# com IP literal RFC1918 (incl. caso do piloto com /v1).
+@pytest.mark.parametrize(
+    "base_url",
+    [
+        "http://10.0.0.5:8080",
+        "http://172.16.0.9:8080",
+        "http://172.31.255.255:8080",
+        "http://192.168.1.10:8080",
+        "http://192.168.0.238:8080/v1",
+    ],
+)
+def test_openai_compatible_http_private_literal_is_accepted(base_url: str) -> None:
+    assert validate_base_url("openai_compatible", base_url) == base_url
+
+
+# SDD: REQ-HN-001, RN-HN-001, AC-HN-002 — http fora de IP literal RFC1918
+# (limites do /12, CGNAT, loopback, hostnames) continua rejeitado.
+@pytest.mark.parametrize(
+    "base_url",
+    [
+        "http://172.15.0.1",
+        "http://172.32.0.1",
+        "http://9.0.0.1",
+        "http://100.64.0.1",
+        "http://8.8.8.8",
+        "http://127.0.0.1",
+        "http://api.exemplo.com",
+        "http://host.docker.internal",
+    ],
+)
+def test_openai_compatible_http_outside_rfc1918_is_rejected(base_url: str) -> None:
+    with pytest.raises(
+        AIProviderValidationError, match="base_url must use https for cloud provider kinds"
+    ):
+        validate_base_url("openai_compatible", base_url)
+
+
+# SDD: REQ-HN-002, AC-HN-003 — anthropic continua exigindo https em qualquer faixa.
+@pytest.mark.parametrize("base_url", ["http://10.0.0.5", "http://192.168.0.238:8080"])
+def test_anthropic_http_private_literal_is_rejected(base_url: str) -> None:
+    with pytest.raises(
+        AIProviderValidationError, match="base_url must use https for cloud provider kinds"
+    ):
+        validate_base_url("anthropic", base_url)
+
+
+# SDD: REQ-HN-004, AC-HN-005 — blocklist continua valendo para http em
+# openai_compatible (metadata/link-local/ULA).
+@pytest.mark.parametrize(
+    "base_url",
+    [
+        "http://169.254.169.254",
+        "http://100.100.100.200",
+        "http://[fe80::1]",
+        "http://[fd00::1]",
+    ],
+)
+def test_blocked_addresses_remain_blocked_over_http_for_openai_compatible(base_url: str) -> None:
+    with pytest.raises(AIProviderValidationError):
+        validate_base_url("openai_compatible", base_url)
+
+
+# SDD: REQ-HN-004, AC-HN-005 — IPv4-mapped de endereço bloqueado continua
+# bloqueado (via ipv4_mapped na blocklist), também com https e ollama.
+@pytest.mark.parametrize(
+    ("kind", "base_url"),
+    [
+        ("openai_compatible", "http://[::ffff:169.254.169.254]"),
+        ("openai_compatible", "https://[::ffff:169.254.169.254]"),
+        ("ollama", "http://[::ffff:169.254.169.254]"),
+    ],
+)
+def test_ipv4_mapped_blocked_address_is_blocked(kind: str, base_url: str) -> None:
+    with pytest.raises(AIProviderValidationError):
+        validate_base_url(kind, base_url)
+
+
+# SDD: REQ-HN-001, RN-HN-001, AC-HN-001 — IPv4-mapped de RFC1918 é aceito
+# via normalização ipv4_mapped para openai_compatible com http.
+def test_ipv4_mapped_rfc1918_literal_is_accepted() -> None:
+    assert validate_base_url("openai_compatible", "http://[::ffff:10.0.0.5]") == "http://[::ffff:10.0.0.5]"
+
+
+# SDD: REQ-HN-001, RN-HN-001, AC-HN-002 — loopback (IPv4-mapped e IPv6)
+# não é RFC1918 → rejeitado para openai_compatible com http.
+@pytest.mark.parametrize("base_url", ["http://[::ffff:127.0.0.1]", "http://[::1]"])
+def test_ipv4_mapped_loopback_is_rejected(base_url: str) -> None:
+    with pytest.raises(AIProviderValidationError):
+        validate_base_url("openai_compatible", base_url)
+
+
+# SDD: REQ-HN-001, RN-HN-001, AC-HN-002 — inteiro decimal de 127.0.0.1
+# (2130706433) é loopback fora de RFC1918 → rejeitado pela regra de scheme.
+def test_decimal_integer_loopback_is_rejected() -> None:
+    with pytest.raises(AIProviderValidationError):
+        validate_base_url("openai_compatible", "http://2130706433")
+
+
+# SDD: REQ-HN-001, RN-HN-001, AC-HN-001 — inteiro decimal de 10.0.0.5
+# (167772165) é RFC1918 → aceito.
+def test_decimal_integer_rfc1918_is_accepted() -> None:
+    assert validate_base_url("openai_compatible", "http://167772165") == "http://167772165"
+
+
+# SDD: REQ-HN-001, RN-HN-001, AC-HN-002 — inteiro decimal de 0.255.165.0
+# (16753920) está fora de RFC1918 → rejeitado.
+def test_decimal_integer_outside_rfc1918_is_rejected() -> None:
+    with pytest.raises(AIProviderValidationError):
+        validate_base_url("openai_compatible", "http://16753920")
+
+
+# SDD: REQ-HN-004, AC-HN-005 — inteiro decimal de 169.254.169.254
+# (2852039166) é rejeitado para openai_compatible com http (canônico
+# não-RFC1918; a blocklist também o rejeitaria se alcançada).
+def test_decimal_integer_metadata_is_rejected_for_openai_compatible() -> None:
+    with pytest.raises(AIProviderValidationError):
+        validate_base_url("openai_compatible", "http://2852039166")
+
+
+# SDD: REQ-HN-001, RN-HN-001, AC-HN-001 — encodings não canônicos são
+# fail-closed para openai_compatible com http.
+@pytest.mark.parametrize(
+    "base_url",
+    [
+        "http://0251.0376.0251.0376",
+        "http://0xa9.0xfe.0xa9.0xfe",
+        "http://010.0.0.5",
+    ],
+)
+def test_non_canonical_encodings_fail_closed_for_openai_compatible(base_url: str) -> None:
+    with pytest.raises(AIProviderValidationError):
+        validate_base_url("openai_compatible", base_url)
+
+
+# SDD: REQ-HN-001, AC-HN-001 — credenciais embutidas continuam rejeitadas
+# mesmo com http em IP literal RFC1918.
+def test_embedded_credentials_still_rejected_for_http_private() -> None:
+    with pytest.raises(AIProviderValidationError):
+        validate_base_url("openai_compatible", "http://user:pass@10.0.0.5")
+
+
 # SDD: SEC-001 — blocklist metadata/link-local expandida.
 @pytest.mark.parametrize(
     "base_url",

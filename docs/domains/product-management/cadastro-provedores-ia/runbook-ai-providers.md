@@ -393,6 +393,60 @@ API acima (mesmo padrão do seed do ADMIN — operação server-side).
 - Não há seed nem API de preços no piloto (operação manual — REQ-MVP-010
   permanece como fallback).
 
+### 6.3 Limite aceito — `http` para `openai_compatible` em rede privada (RN-HN-002)
+
+> Registro do risco aceito da feature
+> `allow-http-private-network-openai-compatible` (run
+> `allow-http-private-network-openai-compatible`). Este ajuste documental
+> **não** registra gate nem altera o run; o runbook é o registro provisório
+> até a UI (§6.3, último item).
+
+- **Risco aceito:** para provedores `openai_compatible` com `base_url` `http`
+  em **IP literal** RFC1918 (`10.0.0.0/8`, `172.16.0.0/12`,
+  `192.168.0.0/16`), a `api_key` (header `Authorization: Bearer`) trafega em
+  **texto plano** dentro da rede privada do piloto. Aceitação é decisão
+  humana do PO (opção B, 2026-12-24;
+  `docs/domains/product-management/allow-http-private-network-openai-compatible/sources/decisao-po-allow-http-rede-privada.md`).
+  Hostnames não contam para a relaxação — mesmo que resolvam para faixa
+  privada, exigem `https` (RN-HN-001); `anthropic` continua exigindo `https`
+  em qualquer faixa e `ollama` permanece inalterado.
+- **Escopo correto do risco — canal inteiro:** o risco aceito cobre **o canal
+  inteiro**, não só a chave: a `api_key`, o payload de generation (prompts,
+  `context`, `manual_content`, output schema — `common.py:12-31`) e a
+  resposta do modelo. Abrange **confidencialidade e integridade**: um ator na
+  LAN pode interceptar, forjar a resposta do modelo e corromper resultados de
+  readiness; `http` não autentica o servidor Strata.
+- **O que NÃO muda:** criptografia em repouso da `api_key`
+  (REQ-AI-007/NFR-AI-001), masking/não-eco (REQ-AI-008/NFR-AI-002),
+  blocklist SSRF e verificação do IP resolvido na conexão (REQ-HN-004),
+  auditoria (REQ-AI-013).
+- **Orientação operacional:** provedores cadastrados via `http` devem usar
+  chave de **baixa sensibilidade** (chave local do Strata); cadastrar chave
+  real de nuvem em endpoint `http` somente com ciência explícita do operador
+  (gatilho 4 abaixo). Em suspeita de exposição da chave, tratar como vencida
+  e rotacionar a chave do provedor de origem (decisão de incidente; padrão
+  do §4.4 para a chave-mestra).
+- **Formato de `base_url` do Strata (sem `/v1`):** cadastrar como
+  `http://192.168.0.238:8080`, **não** `http://192.168.0.238:8080/v1`. A
+  validação aceita a forma com `/v1`, mas o adapter `openai_compatible`
+  acrescenta `/v1/chat/completions` ao `base_url` — com o sufixo, o path
+  final duplica (`.../v1/v1/chat/completions`, 404). Sem o sufixo, a URL
+  final é exatamente `http://192.168.0.238:8080/v1/chat/completions`.
+- **Gatilhos de reavaliação** (reavaliar com `sdd-security` antes de uso fora
+  do piloto): (1) piloto sair de rede isolada (rede corporativa/compartilhada
+  ou mais hosts na mesma LAN); (2) mais tenants reais — gatilho duplo:
+  reavaliar a relaxação e acionar o gatilho HKDF do §4.5; (3) serviços
+  sensíveis na mesma rede (ex.: mongo sem auth/redis com senha fraca, já
+  registrados como amplificadores); (4) cadastro de chave real de nuvem em
+  endpoint `http`; (5) uso fora do piloto/produção.
+- **Aviso visual na UI:** adiado por decisão do PO (QO-HN-005, backlog P2) —
+  este registro no runbook é o registro provisório até a UI.
+- **Referências cruzadas:** specification
+  `docs/domains/product-management/allow-http-private-network-openai-compatible/specification.md`
+  (RN-HN-002, §17); security assessment de `cadastro-provedores-ia`
+  (SEC-002; calibração §7.1); security assessment de
+  `allow-http-private-network-openai-compatible` (SEC-HN-001, §7).
+
 ## 7. Evidência — walkthrough em ambiente de teste isolado (passo 8)
 
 Procedimento executado em **2026-12-23** contra MongoDB local
@@ -512,3 +566,9 @@ procedimento; nenhuma chave foi registrada em log/saída.
   ao F2 (D14), rotação SEC-003 com script executável + testes, compose com
   passagem de `FLUXIUM_AI_KEYS_SECRET` (SEC-009), drain A-9 sem data fixa
   (QO-003), tabela de preços manual (RN-AI-006/QO-001), walkthrough §7.
+- 2026-12-24 — §6.3: limite aceito RN-HN-002 (`http` para `openai_compatible`
+  em IP literal RFC1918, escopo de canal inteiro, chave de baixa sensibilidade,
+  formato sem `/v1`, gatilhos de reavaliação; aviso de UI adiado) a partir do
+  run `allow-http-private-network-openai-compatible` (security assessment
+  §7; security assessment SEC-HN-001). Ajuste documental apenas — sem gate
+  nem alteração do run.

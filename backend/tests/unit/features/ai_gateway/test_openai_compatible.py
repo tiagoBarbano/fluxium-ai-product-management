@@ -136,3 +136,39 @@ async def test_openai_compatible_test_connection(client: Any, expected: str) -> 
 
     assert reason == expected
     assert API_KEY not in reason
+
+
+# SDD: REQ-HN-001, AC-HN-001 — merge do httpx sem sufixo /v1: base_url
+# http://192.168.0.238:8080 gera exatamente
+# http://192.168.0.238:8080/v1/chat/completions (cliente real httpx com
+# MockTransport — sem DNS nem POST ao vivo).
+async def test_openai_compatible_merge_without_v1_suffix() -> None:
+    captured: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "model": "strata-local",
+                "choices": [{"message": {"content": '{"confidence": 0.6}'}}],
+            },
+            request=request,
+        )
+
+    client = httpx.AsyncClient(
+        base_url="http://192.168.0.238:8080",
+        transport=httpx.MockTransport(handler),
+        timeout=120.0,
+    )
+    try:
+        result = await OpenAICompatibleProvider(
+            "http://192.168.0.238:8080", "strata-local", API_KEY, client=client
+        ).generate(command())
+    finally:
+        await client.aclose()
+
+    assert len(captured) == 1
+    assert str(captured[0].url) == "http://192.168.0.238:8080/v1/chat/completions"
+    assert result.provider == "openai_compatible"
+    assert result.model == "strata-local"
