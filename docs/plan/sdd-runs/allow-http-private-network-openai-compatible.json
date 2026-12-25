@@ -1,0 +1,321 @@
+{
+  "schemaVersion": 1,
+  "workflow": "full",
+  "runId": "allow-http-private-network-openai-compatible",
+  "title": "Permitir http para openai_compatible em rede privada (RFC1918)",
+  "project": "fluxium-ai-product-management",
+  "createdAt": "2026-12-24T02:14:28Z",
+  "updatedAt": "2026-12-24T02:14:50Z",
+  "artifacts": {
+    "specification": "docs/domains/product-management/allow-http-private-network-openai-compatible/specification.md",
+    "analysis": "docs/domains/product-management/allow-http-private-network-openai-compatible/analysis.md",
+    "implementationPlan": "docs/domains/product-management/allow-http-private-network-openai-compatible/implementation-plan.md",
+    "traceability": "docs/domains/product-management/allow-http-private-network-openai-compatible/traceability.md",
+    "independentReview": "docs/domains/product-management/allow-http-private-network-openai-compatible/code-review.md"
+  },
+  "stages": {
+    "specification": {
+      "status": "approved",
+      "updatedAt": "2026-12-24T02:14:30Z",
+      "evidence": [
+        "Conversa com PO (tiagoBarbano) 2026-12-24: respostas QO-HN-001..005 (IP literal RFC1918 apenas; teste de conexão sem revalidação; worker sem revalidação; aviso UI adiado) + confirmação explícita do gate; spec docs/domains/product-management/allow-http-private-network-openai-compatible/specification.md revisada"
+      ],
+      "approver": "tiagoBarbano"
+    },
+    "analysis": {
+      "status": "approved",
+      "updatedAt": "2026-12-24T02:14:33Z",
+      "evidence": [
+        "Conversa 2026-12-24: confirmação Q-1 (rede do piloto 192.168.0.0/24 isolada/local) + aprovação do gate analysis; análise docs/domains/product-management/allow-http-private-network-openai-compatible/analysis.md e security-assessment.md (veredito ACEITÁVEL condicional)"
+      ],
+      "approver": "tiagoBarbano"
+    },
+    "implementationPlan": {
+      "status": "approved",
+      "updatedAt": "2026-12-24T02:14:36Z",
+      "evidence": [
+        "Conversa 2026-12-24: confirmação do gate implementationPlan; plano docs/domains/product-management/allow-http-private-network-openai-compatible/implementation-plan.md (decisões A-1..A-6, matriz §6, ordem §7) + análise e security assessment aprovadas"
+      ],
+      "approver": "tiagoBarbano"
+    },
+    "planValidation": {
+      "status": "approved",
+      "updatedAt": "2026-12-24T02:14:39Z",
+      "evidence": [
+        "Conversa 2026-12-24: confirmação do gate planValidation; §10/§10.8 do plano — 43 âncoras conferidas, veredito APTO após correção da §6.2 (decimais corrigidos e revalidados)"
+      ],
+      "approver": "tiagoBarbano"
+    },
+    "implementation": {
+      "status": "completed",
+      "updatedAt": "2026-12-24T02:14:41Z",
+      "evidence": [
+        "Passos 1-4 do §7 do plano: validation.py (único arquivo de produção, exceção restrita a openai_compatible com IP literal RFC1918 canônico), matriz de testes §6.1/§6.2 corrigida, teste de merge do adapter com MockTransport, runbook §6.3 + §8; pytest ai_providers + ai_gateway/test_openai_compatible.py: 193 passed; ruff/mypy sem novos achados (baseline comparado)"
+      ]
+    },
+    "testing": {
+      "status": "completed",
+      "updatedAt": "2026-12-24T02:14:43Z",
+      "evidence": [
+        "Backend unit completo: 503 passed/0 failed/0 skipped (pytest tests/unit); escópica ai_providers + ai_gateway/test_openai_compatible.py: 193 passed; frontend lint + tsc --noEmit limpos; integração opt-in não executada (Mongo/Redis indisponíveis nesta sessão; sem flag: 1 passed/20 skipped)"
+      ]
+    },
+    "traceability": {
+      "status": "completed",
+      "updatedAt": "2026-12-24T02:14:45Z",
+      "evidence": [
+        "docs/domains/product-management/allow-http-private-network-openai-compatible/traceability.md: veredito RASTREABILIDADE COMPLETA — AC-HN-001..006 com testes, SEC-HN-001..005 rastreados, RN-HN-002 → runbook §6.3; ressalvas não bloqueantes (integração opt-in não executada; verificação operacional pendente para Etapa 8)"
+      ]
+    },
+    "codeReview": {
+      "status": "approved",
+      "updatedAt": "2026-12-24T02:14:47Z",
+      "evidence": [
+        "Conversa 2026-12-24: confirmação do gate codeReview; code-review.md (APROVADO COM CONDIÇÕES, I-1/L-1 tratados, 503 unit e 193 escópicos verdes)"
+      ],
+      "approver": "tiagoBarbano"
+    },
+    "deployment": {
+      "status": "deployed",
+      "updatedAt": "2026-12-24T02:14:50Z",
+      "evidence": [
+        "Backend healthy (health ok); provedor Strata criado via API: kind=openai_compatible, base_url=http://192.168.0.238:8080 (sem /v1), model qwen4-35b-a3b-ud-iq4_xs, api_key_masked sk-***; test-connection ok:true; suítes: 503 unit / 193 escópicos verdes"
+      ],
+      "approver": "tiagoBarbano",
+      "environment": "local",
+      "version": "docker rebuild backend/readiness-worker/frontend (2026-12-24)"
+    }
+  },
+  "history": [
+    {
+      "at": "2026-12-24T02:14:28Z",
+      "stage": "specification",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "run criado via sdd/scripts/control.py new 'allow-http-private-network-openai-compatible'"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:29Z",
+      "stage": "specification",
+      "from": "in_progress",
+      "to": "awaiting_approval",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'specification' submetida a aprovacao humana via sdd/scripts/control.py request"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:30Z",
+      "stage": "specification",
+      "from": "awaiting_approval",
+      "to": "approved",
+      "actor": "agente-sdd",
+      "evidence": [
+        "Conversa com PO (tiagoBarbano) 2026-12-24: respostas QO-HN-001..005 (IP literal RFC1918 apenas; teste de conexão sem revalidação; worker sem revalidação; aviso UI adiado) + confirmação explícita do gate; spec docs/domains/product-management/allow-http-private-network-openai-compatible/specification.md revisada"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:31Z",
+      "stage": "analysis",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'analysis' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:32Z",
+      "stage": "analysis",
+      "from": "in_progress",
+      "to": "awaiting_approval",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'analysis' submetida a aprovacao humana via sdd/scripts/control.py request"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:33Z",
+      "stage": "analysis",
+      "from": "awaiting_approval",
+      "to": "approved",
+      "actor": "agente-sdd",
+      "evidence": [
+        "Conversa 2026-12-24: confirmação Q-1 (rede do piloto 192.168.0.0/24 isolada/local) + aprovação do gate analysis; análise docs/domains/product-management/allow-http-private-network-openai-compatible/analysis.md e security-assessment.md (veredito ACEITÁVEL condicional)"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:34Z",
+      "stage": "implementationPlan",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'implementationPlan' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:35Z",
+      "stage": "implementationPlan",
+      "from": "in_progress",
+      "to": "awaiting_approval",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'implementationPlan' submetida a aprovacao humana via sdd/scripts/control.py request"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:36Z",
+      "stage": "implementationPlan",
+      "from": "awaiting_approval",
+      "to": "approved",
+      "actor": "agente-sdd",
+      "evidence": [
+        "Conversa 2026-12-24: confirmação do gate implementationPlan; plano docs/domains/product-management/allow-http-private-network-openai-compatible/implementation-plan.md (decisões A-1..A-6, matriz §6, ordem §7) + análise e security assessment aprovadas"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:37Z",
+      "stage": "planValidation",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'planValidation' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:38Z",
+      "stage": "planValidation",
+      "from": "in_progress",
+      "to": "awaiting_approval",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'planValidation' submetida a aprovacao humana via sdd/scripts/control.py request"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:39Z",
+      "stage": "planValidation",
+      "from": "awaiting_approval",
+      "to": "approved",
+      "actor": "agente-sdd",
+      "evidence": [
+        "Conversa 2026-12-24: confirmação do gate planValidation; §10/§10.8 do plano — 43 âncoras conferidas, veredito APTO após correção da §6.2 (decimais corrigidos e revalidados)"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:40Z",
+      "stage": "implementation",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'implementation' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:41Z",
+      "stage": "implementation",
+      "from": "in_progress",
+      "to": "completed",
+      "actor": "agente-sdd",
+      "evidence": [
+        "Passos 1-4 do §7 do plano: validation.py (único arquivo de produção, exceção restrita a openai_compatible com IP literal RFC1918 canônico), matriz de testes §6.1/§6.2 corrigida, teste de merge do adapter com MockTransport, runbook §6.3 + §8; pytest ai_providers + ai_gateway/test_openai_compatible.py: 193 passed; ruff/mypy sem novos achados (baseline comparado)"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:42Z",
+      "stage": "testing",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'testing' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:43Z",
+      "stage": "testing",
+      "from": "in_progress",
+      "to": "completed",
+      "actor": "agente-sdd",
+      "evidence": [
+        "Backend unit completo: 503 passed/0 failed/0 skipped (pytest tests/unit); escópica ai_providers + ai_gateway/test_openai_compatible.py: 193 passed; frontend lint + tsc --noEmit limpos; integração opt-in não executada (Mongo/Redis indisponíveis nesta sessão; sem flag: 1 passed/20 skipped)"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:44Z",
+      "stage": "traceability",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'traceability' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:45Z",
+      "stage": "traceability",
+      "from": "in_progress",
+      "to": "completed",
+      "actor": "agente-sdd",
+      "evidence": [
+        "docs/domains/product-management/allow-http-private-network-openai-compatible/traceability.md: veredito RASTREABILIDADE COMPLETA — AC-HN-001..006 com testes, SEC-HN-001..005 rastreados, RN-HN-002 → runbook §6.3; ressalvas não bloqueantes (integração opt-in não executada; verificação operacional pendente para Etapa 8)"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:46Z",
+      "stage": "codeReview",
+      "from": "not_started",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'codeReview' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:47Z",
+      "stage": "codeReview",
+      "from": "in_progress",
+      "to": "approved",
+      "actor": "agente-sdd",
+      "evidence": [
+        "Conversa 2026-12-24: confirmação do gate codeReview; code-review.md (APROVADO COM CONDIÇÕES, I-1/L-1 tratados, 503 unit e 193 escópicos verdes)"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:48Z",
+      "stage": "deployment",
+      "from": "not_started",
+      "to": "ready",
+      "actor": "agente-sdd",
+      "evidence": [
+        "Gates specification/analysis/implementationPlan/planValidation/codeReview approved (tiagoBarbano, 2026-12-24); suítes verdes (503 unit, 193 escópicos); ready para publicação na stack Docker"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:49Z",
+      "stage": "deployment",
+      "from": "ready",
+      "to": "in_progress",
+      "actor": "agente-sdd",
+      "evidence": [
+        "etapa 'deployment' iniciada via sdd/scripts/control.py start"
+      ]
+    },
+    {
+      "at": "2026-12-24T02:14:50Z",
+      "stage": "deployment",
+      "from": "in_progress",
+      "to": "deployed",
+      "actor": "agente-sdd",
+      "evidence": [
+        "Backend healthy (health ok); provedor Strata criado via API: kind=openai_compatible, base_url=http://192.168.0.238:8080 (sem /v1), model qwen4-35b-a3b-ud-iq4_xs, api_key_masked sk-***; test-connection ok:true; suítes: 503 unit / 193 escópicos verdes"
+      ]
+    }
+  ]
+}
