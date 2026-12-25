@@ -598,7 +598,7 @@ Decisões registradas com o Product Owner (`tiagoBarbano`), 2026-12-22
 | **QO-001** — Piloto: data de início/fim, equipe e como as metas (≥5 oportunidades registradas, ≥3 Discovery concluídas) serão medidas (herdada de Q8 do brief §9; nada definido até 2026-12-22) | Product Owner (`tiagoBarbano`) | `aberta` |
 | **QO-002** — Medição de NFR-MVP-003 no ambiente produtivo: quem é o responsável (herdada de Q7 do brief §9; ambiente já decidido pelo PO) | Product Owner (`tiagoBarbano`) | `aberta` |
 | **QO-003** — F1: concretização de convites por e-mail e SSO — infraestrutura disponível (não há SMTP ativo no app — brief E6) e decisão de segurança; enquanto não decididos, ficam fora do escopo (seção 3.2) | Product Owner (`tiagoBarbano`), com avaliação de segurança | `aberta` |
-| **QO-004** — Confirmação do uso de OKRs como instrumento do piloto: condição para ativar REQ-P1-012 (hipótese H4 do brief) | Product Owner (`tiagoBarbano`) | `aberta` |
+| **QO-004** — Confirmação do uso de OKRs como instrumento do piloto: condição para ativar REQ-P1-012 (hipótese H4 do brief). Resolvida em 2026-12-22: PO confirmou uso de OKRs, F4 ativado (commit `432eadf`, traceability §4) | Product Owner (`tiagoBarbano`) | `resolvida` |
 
 ## 19. Rastreabilidade
 
@@ -646,3 +646,4 @@ Decisões registradas com o Product Owner (`tiagoBarbano`), 2026-12-22
 |------|-----------|-------|
 | 2026-12-22 | Criação do rascunho a partir do Discovery Brief v0.2 aprovado (`APPROVED_FOR_DELIVERY`, decisão do PO `tiagoBarbano` em 2026-12-22), da baseline `mvp` (specification, implementation-plan §15.2/§18.5) e dos micro-ajustes #6/#7 da revisão independente; questões em aberto QO-001..QO-004 registradas; nenhum gate ou aprovação criado | PRD Writer (agente) via sessão orquestradora |
 | 2026-12-22 | Clarification do micro-ajuste #6 conforme decisão do PO (opção "transicionar somente quando permitido", resolvendo o conflito RN-P1-001 × máquina de estados da análise §7): REQ-P1-010, RN-P1-001, AC-P1-011 e §15.2 passam a condicionar o auto-`CONVERTED` a Opportunity em estado `QUALIFIED`; máquina de estados do MVP inalterada | tiagoBarbano (PO) via conversa, registrado pelo orquestrador |
+| 2026-12-23 | Correção documental (DOC-01 do backlog): §18 QO-004 marcada como `resolvida` — PO confirmou uso de OKRs em 2026-12-22 e F4 foi ativado (commit `432eadf`, traceability §4); sem alteração de requisitos, regras ou escopo | tiagoBarbano (PO) via conversa, registrado pelo orquestrador |
